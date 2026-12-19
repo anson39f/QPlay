@@ -35,8 +35,8 @@ The home-screen order is **CarLink / CarLife / HiCar / CarPlay**, with only the 
 |------|------------|-----------|--------|
 | **CarLink** (ICCOA) | Xiaomi CarWith, OPPO Car+, vivo Jovi InCar, … | Wi-Fi Direct / car hotspot / USB | Stable |
 | **CarLife** | Baidu CarLife+, OPPO Car+, … | USB wired (AOA); wireless on the same Wi-Fi (since 0.8.6) | Wired verified on a real car (2026-12-18): video, audio, touch and steering-wheel keys all work. Wireless entry open, pending on-car validation |
-| **HiCar** | Huawei / Honor phones | Wireless (car hotspot / local hotspot) / USB | Wireless validated on a Mate 60 Pro (HarmonyOS 4.2); USB experimental |
-| **CarPlay** | iPhone | Wireless (Wi-Fi Direct + AirPlay + MFi / reuse car hotspot) / USB | Experimental, wireless handshake still being tuned |
+| **HiCar** | Huawei / Honor phones | Wireless (car hotspot / local hotspot) / USB | Stable (wireless validated on a Mate 60 Pro, HarmonyOS 4.2) |
+| **CarPlay** | iPhone | Wireless (Wi-Fi Direct + AirPlay + MFi / reuse car hotspot) / USB | Stable |
 
 All four links are mutually exclusive: only one session may own USB / the radio at a time, and switching tears the previous link down first.
 
@@ -50,11 +50,19 @@ All four links are mutually exclusive: only one session may own USB / the radio 
 - If Android reports a signature mismatch, uninstall the old build first.
 - In-app update only downloads and verifies the APK, then opens the system installer for you to confirm.
 
+## Compliance
+
+- QPlay is for **research, learning and development** only; it is not distributed for commercial in-car use and comes with no warranty of any kind.
+- **Any safety or legal consequences of using QPlay in a real vehicle are the user's own responsibility.** Using a phone projection while driving violates road-traffic safety law; use it only in safe scenarios such as parked cars or front-seat demos.
+- CarPlay is provided by an open-source implementation and **does not use Apple MFi-certified hardware**; SDKs and protocols remain the property of their respective vendors.
+
 ## Updates & feedback
 
 - **GitHub (primary)**: source, [Releases](https://github.com/deku772/QPlay/releases) and [issues](https://github.com/deku772/QPlay/issues). The in-app feedback link points here too.
 - **Gitee mirror (China)**: [gitee.com/deku772/QPlay](https://gitee.com/deku772/QPlay); the in-app update check reads this mirror’s releases.
 - **WeChat**: follow the official account “轻消息” for release notes and compatibility progress.
+- **QQ group**: 1135896563 — release notes, compatibility progress and discussion.
+- **QQ group**: 1135896563 — release notes, compatibility progress and discussion.
 
 ## Connecting
 
@@ -79,14 +87,14 @@ All four links are mutually exclusive: only one session may own USB / the radio 
 
 Usage and acceptance checklist: [docs/CarLife连接说明.md](docs/CarLife连接说明.md) (Chinese).
 
-### CarPlay (experimental)
+### CarPlay
 
 - Choose **CarPlay**; the iPhone must be Bluetooth-paired first (and be the only paired iPhone).
 - Wireless prefers Wi-Fi P2P + AirPlay; if Connection setup is on **car hotspot**, CarPlay reuses the hotspot that is already running on the head unit instead of building P2P (name/password from Connection setup).
 - Wired uses USB (IAP2 / NCM).
-- The wireless session is still torn down by some iPhones during AirPlay setup; the wired path is implemented but not yet validated on device.
+- Both wireless and USB wired are validated on real hardware.
 
-### HiCar (experimental; wireless validated on device)
+### HiCar
 
 1. Pair the phone with the head unit over Bluetooth first — without it, HiCar rejects the handshake.
 2. Open QPlay, switch to **HiCar**; for wireless choose **car hotspot** or the local hotspot (car hotspot is the default).
@@ -158,7 +166,6 @@ Outputs land in `source/app/build/outputs/apk/github/{debug,release}/`.
 ## Roadmap
 
 - More CarLife wired vehicle compatibility; on-car validation and reconnect hardening for CarLife wireless.
-- CarPlay wireless + wired working on real hardware.
 - HiCar USB wired validation and stability work.
 - Minimal phone-side companion app for Android phones without a native car link.
 - More head-unit models and low-end performance work.
