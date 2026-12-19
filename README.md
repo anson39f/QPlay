@@ -46,6 +46,7 @@ QPlay 的出发点，是让车机回到它最该扮演的角色——**一块好
 
 - **GitHub Releases**：https://github.com/deku772/QPlay/releases
 - **Gitee 镜像**：https://gitee.com/deku772/QPlay/releases
+- **项目首页**：https://deku772.github.io/QPlay
 - 只有一个 APK，直接装到车机即可；已装旧版可直接覆盖升级（包名不变）。
 - 若系统提示「签名不一致」，请先卸载旧版（早期版本换过签名密钥）。
 - 应用内「检查更新」只负责下载并校验安装包，随后拉起系统安装界面，由你手动确认，不会静默安装。
@@ -157,6 +158,7 @@ cd source
 
 | 路径 | 内容 |
 |------|------|
+| `index.html` | 项目首页（GitHub Pages 托管） |
 | `source/` | 车机端 Android 工程（Kotlin + 少量 Java） |
 | `docs/` | 适配说明、协议梳理与方案评估 |
 | `releases/` | 各版本 APK 的 SHA-256 |

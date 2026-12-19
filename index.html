@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QPlay — 把手机投到车机大屏</title>
+<meta name="description" content="QPlay：车机端开源投屏接收器，CarLink / CarLife / HiCar / CarPlay 四条链路，一个 APK。">
+<style>
+  :root {
+    --paper: #faf9f6;
+    --card: #ffffff;
+    --ink: #23211d;
+    --ink-2: #6d6a63;
+    --ink-3: #97938a;
+    --line: #e8e5dd;
+    --accent: #6b7a3a;
+    --accent-ink: #4c5a28;
+    --stable: #4c7a3d;
+    --warn-bg: #f6efe2;
+    --warn-ink: #7a5b1e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #16171a;
+      --card: #1e2024;
+      --ink: #eceae4;
+      --ink-2: #a5a29a;
+      --ink-3: #76736b;
+      --line: #2c2e33;
+      --accent: #9fb06a;
+      --accent-ink: #c6d49a;
+      --stable: #8fbf7f;
+      --warn-bg: #2a2418;
+      --warn-ink: #d9b96a;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font: 15px/1.75 -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 22px; }
+  a { color: var(--accent-ink); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* ---- masthead ---- */
+  header { padding: 54px 0 26px; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .mark {
+    width: 44px; height: 44px; border-radius: 10px;
+    background: var(--accent); color: #fff;
+    display: grid; place-items: center;
+    font: 700 20px/1 Georgia, serif;
+    flex: none;
+  }
+  h1 { font: 600 clamp(26px, 5vw, 34px)/1.25 Georgia, "Times New Roman", "Noto Serif SC", serif; letter-spacing: .5px; }
+  .tagline { color: var(--ink-2); margin-top: 6px; }
+  .tagline strong { color: var(--ink); font-weight: 600; }
+
+  /* ---- sections ---- */
+  section { padding: 40px 0; border-bottom: 1px solid var(--line); }
+  .kicker {
+    font: 600 12px/1 sans-serif; letter-spacing: 2.5px; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 18px;
+  }
+  h2 {
+    font: 600 21px/1.4 Georgia, "Times New Roman", "Noto Serif SC", serif;
+    margin-bottom: 16px;
+  }
+  .lead { color: var(--ink-2); max-width: 62ch; }
+
+  /* ---- protocol cards ---- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+  .pcard {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 18px 16px 16px;
+  }
+  .pcard .name { font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .badge {
+    font: 600 11px/1 sans-serif; color: var(--stable);
+    border: 1px solid var(--stable); border-radius: 999px; padding: 3px 9px;
+    white-space: nowrap;
+  }
+  .pcard .who { color: var(--ink-2); font-size: 13px; margin-top: 8px; }
+  .pcard .how { color: var(--ink-3); font-size: 12.5px; margin-top: 6px; }
+
+  /* ---- download ---- */
+  .dl {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 22px;
+  }
+  .dl .ver { font: 600 18px Georgia, serif; }
+  .dl .ver small { display: block; font: 400 12.5px sans-serif; color: var(--ink-3); letter-spacing: .3px; }
+  .btn {
+    display: inline-block; background: var(--accent); color: #fff;
+    border-radius: 8px; padding: 10px 18px; font-weight: 600; font-size: 14px;
+  }
+  .btn:hover { background: var(--accent-ink); color: #16171a; text-decoration: none; }
+  @media (prefers-color-scheme: dark) { .btn:hover { color: #121317; } }
+  .dl .meta { color: var(--ink-2); font-size: 13px; width: 100%; }
+  .dl .meta a { margin-right: 14px; white-space: nowrap; }
+
+  /* ---- compliance ---- */
+  .notice {
+    background: var(--warn-bg); color: var(--warn-ink);
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; font-size: 13.5px;
+  }
+  .notice b { color: inherit; }
+
+  /* ---- channels ---- */
+  .channels { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+  .chan {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 16px; font-size: 14px;
+  }
+  .chan .t { color: var(--ink-3); font-size: 12px; letter-spacing: 1px; margin-bottom: 4px; }
+  .chan .v { font-weight: 600; }
+
+  /* ---- donors ---- */
+  ol.donors { color: var(--ink-2); padding-left: 20px; font-size: 14px; }
+  ol.donors li { margin: 3px 0; }
+
+  footer { padding: 34px 0 60px; color: var(--ink-3); font-size: 12.5px; }
+  footer .row { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+  .count-line { margin-top: 26px; color: var(--ink-3); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="mark">Q</div>
+      <div>
+        <h1>QPlay</h1>
+        <p class="tagline"><strong>把手机投到车机大屏，车机上只装一个应用。</strong>CarLink · CarLife · HiCar · CarPlay 四条链路，一个入口；Android 4.1 以上车机直接安装，无需 root、刷机或外接盒子。</p>
+      </div>
+    </div>
+  </header>
+
+  <section>
+    <p class="kicker">四 条 链 路</p>
+    <div class="grid">
+      <div class="pcard">
+        <div class="name">CarLink <span class="badge">稳定可用</span></div>
+        <div class="who">小米 CarWith · OPPO Car+ · vivo Jovi InCar</div>
+        <div class="how">Wi-Fi Direct / 车载热点 / USB 有线</div>
+      </div>
+      <div class="pcard">
+        <div class="name">CarLife <span class="badge">稳定可用</span></div>
+        <div class="who">百度 CarLife+ · OPPO Car+</div>
+        <div class="how">USB 有线（AOA）· 无线（同一 Wi-Fi）</div>
+      </div>
+      <div class="pcard">
+        <div class="name">HiCar <span class="badge">稳定可用</span></div>
+        <div class="who">华为 / 荣耀手机</div>
+        <div class="how">车机热点 / 本机热点 · USB 有线</div>
+      </div>
+      <div class="pcard">
+        <div class="name">CarPlay <span class="badge">稳定可用</span></div>
+        <div class="who">iPhone</div>
+        <div class="how">Wi-Fi Direct + AirPlay · USB</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">下 载</p>
+    <h2>最新版 APK</h2>
+    <div class="dl">
+      <div class="ver">QPlay <span id="ver">0.8.13</span><small id="ver-sub">versionCode 125 · 双 ABI（arm64 / armeabi-v7a）</small></div>
+      <a class="btn" id="dl-btn" href="https://github.com/deku772/QPlay/releases/latest">下载最新版</a>
+      <div class="meta">
+        <a href="https://github.com/deku772/QPlay/releases">GitHub Releases</a>
+        <a href="https://gitee.com/deku772/QPlay/releases">Gitee 镜像</a>
+        <span id="sha-note">SHA-256 校验文件随包附上</span>
+      </div>
+    </div>
+    <p class="lead" style="margin-top:14px">
+      已装旧版可直接覆盖升级（包名不变）；应用内「检查更新」走 Gitee 镜像，只校验不静默安装。
+    </p>
+  </section>
+
+  <section>
+    <p class="kicker">合 规</p>
+    <h2>使用须知</h2>
+    <div class="notice">
+      本软件仅用于<b>研究、学习与开发</b>目的，不面向商业车载场景分发，不提供任何质量担保。
+      在真车上使用导致的一切<b>安全与法律问题由使用者自负</b>——驾驶中使用手机投屏违反道路交通安全法规，请仅在停车或副驾演示等安全场景使用。
+      CarPlay 功能由开源实现提供，<b>未使用 Apple MFi 认证硬件</b>。
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">更 新 与 交 流</p>
+    <h2>获取更新</h2>
+    <div class="channels">
+      <div class="chan"><div class="t">QQ 群</div><div class="v">1135896563</div></div>
+      <div class="chan"><div class="t">微信公众号</div><div class="v">轻消息</div></div>
+      <div class="chan"><div class="t">GitHub</div><div class="v"><a href="https://github.com/deku772/QPlay">deku772/QPlay</a></div></div>
+      <div class="chan"><div class="t">Gitee 镜像</div><div class="v"><a href="https://gitee.com/deku772/QPlay">deku772/QPlay</a></div></div>
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">赞 助</p>
+    <h2>捐助名单</h2>
+    <p class="lead" style="margin-bottom:12px">项目靠自愿支持维持。每一笔捐助的名字都会刻在这里。</p>
+    <ol class="donors">
+      <li>姜健 — 2026-12-09（5 元）</li>
+      <li>2024 — 2026-12-11（5 元）</li>
+    </ol>
+  </section>
+
+  <footer>
+    <div class="row">
+      <span>许可证：<a href="https://github.com/deku772/QPlay/blob/master/LICENSE">AGPL-3.0</a></span>
+      <span>上游：Headunit Revived（andrerinas）</span>
+      <span>反馈：<a href="https://github.com/deku772/QPlay/issues">GitHub Issues</a></span>
+    </div>
+    <p class="count-line" id="count-line">本页由 GitHub Pages 从仓库根目录自动发布。</p>
+  </footer>
+
+</div>
+<script>
+  // 从 GitHub API 取最新版本号，自动展示在页面上（失败回落静态文本）。
+  fetch("https://api.github.com/repos/deku772/QPlay/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+    .then(function (rel) {
+      var ver = (rel.tag_name || "").replace(/^v/, "");
+      if (ver) {
+        document.getElementById("ver").textContent = ver;
+        document.getElementById("dl-btn").href = rel.html_url;
+        var apk = (rel.assets || []).filter(function (a) { return /\.apk$/.test(a.name) && !/-low\.apk$/.test(a.name); })[0];
+        if (apk) {
+          var sha = (rel.assets || []).filter(function (a) { return /\.sha256$/.test(a.name) && a.name.indexOf(apk.name) === 0; })[0];
+          document.getElementById("sha-note").textContent = sha
+            ? "SHA-256：" + sha.name.replace(/\.sha256$/, "")
+            : "SHA-256 校验文件随包附上";
+        }
+      }
+    })
+    .catch(function () { /* 静态回落 */ });
+</script>
+</body>
+</html>
