@@ -34,6 +34,10 @@ package com.qplay.app;
  * （AI/通知/TTS/系统，见 {@link #isNoticeStream}）的焦点事件，或通知流此刻仍在出声。
  * 微信提示音是否真的作为通知流推到车机，因手机/车机而异 —— 没有伴随事件时走兜底路径
  * （仍恢复，但受「反手暂停」约束）。首次实车日志里的 correlated 标记就是取证点。
+ *
+ * <p>锁屏/解锁音同理：手机 SystemUI 会播一个短音，部分机型不把它推进车机（车上听不到），
+ * 但手机音乐仍会被暂停。它的伴随信号是 {@code PhoneStateInfo.isScreenLocked} 的跳变，
+ * 窗口见 {@link #SCREEN_TRANSITION_CORRELATION_MS}；命中后不再走「反手暂停」抑制。
  */
 public final class WiredAutoResumePolicy {
 
@@ -46,6 +50,21 @@ public final class WiredAutoResumePolicy {
 
     /** 暂停前多久内的通知类焦点事件算「伴随」。 */
     public static final long NOTICE_CORRELATION_MS = 5_000L;
+
+    /**
+     * 手机锁屏/解锁切换后多久内的暂停算「锁屏音打断」。
+     *
+     * <p>锁屏/解锁音由手机 SystemUI 播放，`PhoneStateInfo.isScreenLocked` 的跳变就是它的可靠
+     * 伴随信号；这路声音在部分机型上不会推进车机（所以听不到提示音），但足以把手机音乐按停。
+     * 窗口比通知音长，是因为锁屏动画 + 手机侧状态上报 + MusicInfo 回传各有几十到几百毫秒延迟。
+     */
+    public static final long SCREEN_TRANSITION_CORRELATION_MS = 8_000L;
+
+    /**
+     * 锁屏/解锁打断后的恢复等待。锁屏音很短（通常 &lt;500ms），且不会像微信语音那样持续占用
+     * 焦点，等 1 秒足够；比微信提示音的 {@link #RESUME_DELAY_MS} 更短，减少可感知的断音。
+     */
+    public static final long SCREEN_RESUME_DELAY_MS = 1_000L;
 
     /** 车机发过 PAUSE 键后多久内的暂停视为用户主动，不介入。 */
     public static final long LOCAL_KEY_GUARD_MS = 3_000L;
@@ -98,7 +117,18 @@ public final class WiredAutoResumePolicy {
 
     /** 这次暂停是否「通知伴随」（见类注释）。 */
     public static boolean isCorrelated(boolean noticeStreamActive, long sinceNoticeFocusMs) {
-        return noticeStreamActive || sinceNoticeFocusMs <= NOTICE_CORRELATION_MS;
+        return isCorrelated(noticeStreamActive, sinceNoticeFocusMs, false);
+    }
+
+    /**
+     * 这次暂停是否由外部声音打断（通知类音源，或手机锁屏/解锁音）。
+     *
+     * @param screenTransition 暂停是否落在锁屏/解锁切换后的
+     *        {@link #SCREEN_TRANSITION_CORRELATION_MS} 窗口内
+     */
+    public static boolean isCorrelated(boolean noticeStreamActive, long sinceNoticeFocusMs,
+                                       boolean screenTransition) {
+        return noticeStreamActive || sinceNoticeFocusMs <= NOTICE_CORRELATION_MS || screenTransition;
     }
 
     /**
@@ -123,6 +153,11 @@ public final class WiredAutoResumePolicy {
         if (sinceLocalPauseKeyMs < LOCAL_KEY_GUARD_MS) return false;
         if (sinceTouchMs < TOUCH_GUARD_MS) return false;
         return true;
+    }
+
+    /** 锁屏/解锁切换是否在「算作伴随」的窗口内（0 = 本会话还没上报过切换，一律不算）。 */
+    public static boolean isScreenTransitionCorrelated(long sinceScreenChangeMs) {
+        return sinceScreenChangeMs > 0 && sinceScreenChangeMs <= SCREEN_TRANSITION_CORRELATION_MS;
     }
 
     /** 通知流还在出声且没等超上限 → 继续等它播完。 */

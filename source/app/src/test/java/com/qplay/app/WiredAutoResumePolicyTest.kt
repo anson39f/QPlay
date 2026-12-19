@@ -86,6 +86,29 @@ class WiredAutoResumePolicyTest {
         assertFalse(WiredAutoResumePolicy.isCorrelated(false, never))
     }
 
+    @Test
+    fun screenLockTransitionIsCorrelated() {
+        // 锁屏/解锁切换 3s 后暂停 → 伴随（锁屏音可能不推进车机，只能靠状态跳变识别）
+        assertTrue(WiredAutoResumePolicy.isScreenTransitionCorrelated(3_000))
+        // 边界：恰好 8s
+        assertTrue(WiredAutoResumePolicy.isScreenTransitionCorrelated(
+            WiredAutoResumePolicy.SCREEN_TRANSITION_CORRELATION_MS))
+        // 窗口外 → 不算
+        assertFalse(WiredAutoResumePolicy.isScreenTransitionCorrelated(9_000))
+        assertFalse(WiredAutoResumePolicy.isScreenTransitionCorrelated(0))   // 本会话还没切换过
+        assertFalse(WiredAutoResumePolicy.isScreenTransitionCorrelated(never))
+        // 三参版本：锁屏切换与通知音任一命中都算伴随
+        assertTrue(WiredAutoResumePolicy.isCorrelated(false, never, true))
+        assertTrue(WiredAutoResumePolicy.isCorrelated(false, 2_000, false))
+        assertFalse(WiredAutoResumePolicy.isCorrelated(false, never, false))
+    }
+
+    @Test
+    fun screenInterruptIsNotFightBack() {
+        // 锁屏→暂停→自动恢复，解锁后 2s 又暂停：屏幕切换伴随 → 不能判成用户反手。
+        assertFalse(WiredAutoResumePolicy.isFightBack(true, 2_000))
+    }
+
     // ---- 用户反手 ----
 
     @Test
