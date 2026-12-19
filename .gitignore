@@ -86,4 +86,7 @@ source/app/stubs/*.jar.before-*
 
 .release-tmp/
 
+# release.sh 与 gh CLI 在仓库根的临时响应文件（发版中间产物，勿提交）
+/.gh-*.json
+
 .temp/

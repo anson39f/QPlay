@@ -1,10 +1,12 @@
-name: Release variants (low-end + floating)
+name: Release variants (main + low-end)
 
 # 推送 master：只编译 low 变体并保存 Actions 构件，不创建或修改 Release。
 # 每次发版打 tag（v*）时，在 GitHub Actions 上编译变体并挂到该 tag 的 Release：
+#   - QPlay-<version>.apk               主包：远端编译（0.8.12 起不再依赖本地 release.sh）
 #   - QPlay-<version>-low.apk        老车机版：minSdk 15，额外覆写 contract 库
+# Release 若不存在则自动创建，notes 从 source/CHANGELOG-zh.md 提取该版条目。
 # 浮动窗变体已停编（2026-12-17 用户决策：以后不编浮动窗版本）。
-# 标签从其实际指向的 commit 编译；主版本 APK 由 release.sh 在本地编译上传。
+# 标签从其实际指向的 commit 编译。
 on:
   push:
     # master 只做编译与 Actions 构件留存，不触碰 Release；v* 标签保持原发布流程。
@@ -76,6 +78,16 @@ jobs:
 
       # 两次构建共用 outputs 目录：第二次 assemble 会清掉第一次的产物。
       # 所以每次构建完立刻复制到 staging，后续只从 staging 取。
+      # 主包只在发版（tag / 手动补传）时编译；master 分支推送保持 low-only 不变。
+      - name: Build main variant (tags only)
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+        working-directory: source
+        run: |
+          ./gradlew :app:assembleGithubRelease --no-daemon --stacktrace
+          mkdir -p ../staging
+          cp app/build/outputs/apk/github/release/QPlay-*.apk ../staging/
+          rm -f ../staging/QPlay-*-low.apk
+
       - name: Build low-end variant
         working-directory: source
         run: |
@@ -122,6 +134,34 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Tag: $TAG"
 
+      # Release 若不存在则创建，notes 从 CHANGELOG-zh.md 提取该版条目
+      # （从「# QPlay <ver>」标题起，到下一个「# QPlay」标题前为止）。
+      - name: Ensure Release exists with changelog notes
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          VER="${TAG#v}"
+          awk -v ver="$VER" '
+            index($0, "# QPlay " ver) == 1 {
+              rest = substr($0, length("# QPlay " ver) + 1)
+              if (rest !~ /^[0-9]/) { inblock = 1; next }
+            }
+            inblock && /^# / { exit }
+            inblock { print }
+          ' source/CHANGELOG-zh.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "WARNING: no changelog entry found for $VER, using fallback"
+            echo "QPlay $VER" > release-notes.md
+          fi
+          if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
+            echo "Release $TAG already exists, keeping its notes"
+          else
+            gh release create "$TAG" --title "QPlay $VER" --notes-file release-notes.md --repo "${GITHUB_REPOSITORY}"
+            echo "Created Release $TAG"
+          fi
+
       - name: Upload to Release
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
         env:
@@ -143,12 +183,13 @@ jobs:
             echo "### master 分支编译构件已生成" >> "$GITHUB_STEP_SUMMARY"
             echo "" >> "$GITHUB_STEP_SUMMARY"
             echo "- QPlay-<version>-low.apk（minSdk 15 老车机版）" >> "$GITHUB_STEP_SUMMARY"
-            echo ""
+            echo "" >> "$GITHUB_STEP_SUMMARY"
             echo "仅上传 Actions artifact，不修改 Release。" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "### 变体已挂到 $TAG" >> "$GITHUB_STEP_SUMMARY"
             echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "- QPlay-<version>.apk（主包，Actions 远端编译）" >> "$GITHUB_STEP_SUMMARY"
             echo "- QPlay-<version>-low.apk（minSdk 15 老车机版）" >> "$GITHUB_STEP_SUMMARY"
-            echo ""
+            echo "" >> "$GITHUB_STEP_SUMMARY"
             echo "变体从 tag 指向的 commit 编译，含该版全部最新特性；浮动窗变体已停编。" >> "$GITHUB_STEP_SUMMARY"
           fi
