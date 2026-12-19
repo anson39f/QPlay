@@ -46,7 +46,7 @@ All four links are mutually exclusive: only one session may own USB / the radio 
 
 - **GitHub Releases**: https://github.com/deku772/QPlay/releases
 - **Gitee mirror**: https://gitee.com/deku772/QPlay/releases
-- **Project homepage**: https://deku772.github.io/QPlay
+- **Project homepage**: https://deku772.github.io/QPlay (English: /en.html)
 - A single APK; install it on the head unit. Upgrades install over the old build (same package id).
 - If Android reports a signature mismatch, uninstall the old build first.
 - In-app update only downloads and verifies the APK, then opens the system installer for you to confirm.
