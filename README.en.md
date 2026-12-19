@@ -4,11 +4,11 @@
 
 **Mirror your phone onto the head unit — with a single app on the car side.**
 
-QPlay is an open-source projection receiver that runs on **Android head units**. It brings the phone's native car-connectivity — CarLink (ICCOA), CarLife, HiCar and CarPlay — to the car display. No phone-side installation, no replacement ecosystem, no browser runtime, no root. CarLife currently exposes an experimental USB-wired entry; see below.
+QPlay is an open-source projection receiver that runs on **Android head units**. It brings the phone's native car-connectivity — CarLink (ICCOA), CarLife, HiCar and CarPlay — to the car display. No phone-side installation, no replacement ecosystem, no browser runtime, no root. CarLife offers both USB wired and wireless transport; see below.
 
 - License: AGPL-3.0
 - Head unit: Android 7.0+, both ABIs (arm64-v8a / armeabi-v7a)
-- Current version: **0.8.5** (versionCode 116)
+- Current version: **0.8.12** (versionCode 124)
 
 ---
 
@@ -34,7 +34,7 @@ The home-screen order is **CarLink / CarLife / HiCar / CarPlay**, with only the 
 | Link | Phone side | Transport | Status |
 |------|------------|-----------|--------|
 | **CarLink** (ICCOA) | Xiaomi CarWith, OPPO Car+, vivo Jovi InCar, … | Wi-Fi Direct / car hotspot / USB | Stable |
-| **CarLife** | Baidu CarLife+, OPPO Car+, … | USB wired (AOA) | Verified on a real car (2026-12-18): video, audio, touch and steering-wheel keys all work; still an experimental entry, device compatibility list growing |
+| **CarLife** | Baidu CarLife+, OPPO Car+, … | USB wired (AOA); wireless on the same Wi-Fi (since 0.8.6) | Wired verified on a real car (2026-12-18): video, audio, touch and steering-wheel keys all work. Wireless entry open, pending on-car validation |
 | **HiCar** | Huawei / Honor phones | Wireless (car hotspot / local hotspot) / USB | Wireless validated on a Mate 60 Pro (HarmonyOS 4.2); USB experimental |
 | **CarPlay** | iPhone | Wireless (Wi-Fi Direct + AirPlay + MFi / reuse car hotspot) / USB | Experimental, wireless handshake still being tuned |
 
@@ -69,10 +69,11 @@ All four links are mutually exclusive: only one session may own USB / the radio 
 - The car-hotspot mode suits phones that join it automatically after pairing. You turn the hotspot on in the car's system settings; QPlay only passes the hotspot name/password to the phone. Enter both under Connection setup (saved on confirm). A mismatch shows "incorrect password" on the phone; leaving them empty means the phone cannot join automatically.
 - USB is the most stable and lowest-latency path: plug in to connect, unplug to return to standby.
 
-### CarLife (USB wired, verified on car 2026-12-18)
+### CarLife (wired verified on car; wireless since 0.8.6)
 
-- The entry sits next to CarLink and always uses USB AOA; plugging in auto-connects and enters projection, unplugging disconnects back to the home screen.
-- Video, audio (music / TTS / voice assistant channels) and reverse touch are verified on a real car; steering-wheel track skip and play/pause work inside the projection page.
+- The entry sits next to CarLink. A small wireless/wired toggle lives under its tab (stored separately from CarLink's transport preference; wired is the default).
+- **USB wired**: plugging in auto-connects and enters projection, unplugging disconnects back to the home screen. Video, audio (music / TTS / voice assistant channels) and reverse touch are verified on a real car; steering-wheel track skip and play/pause work inside the projection page.
+- **Wireless**: the phone and the head unit must share a LAN (the car joins the phone hotspot, or vice versa). The home screen keeps UDP 7999/8999 discovery and /24 scanning running, so opening CarLife / Car+ on the phone connects automatically. Opened in 0.8.6, pending on-car validation.
 - Steering-wheel keys are sent as CarLife 0x68008 protocol codes, with the play direction driven by the phone-reported 0x10026 music state and an idempotent resend as fallback.
 - The shared USB path now waits for permission, restarts scanning after approval, resets state on unplug and keeps protocols isolated. With USB plug auto-launch disabled, background plugging no longer triggers a permission dialog; this has been verified on the Redmi test device.
 
@@ -114,7 +115,7 @@ Using an Android phone or tablet as the head unit works the same way. **A minima
 
 ## Features
 
-- Four modes (CarLink / CarLife / HiCar / CarPlay) on one screen; CarLife currently exposes only the experimental USB-wired entry.
+- Four modes (CarLink / CarLife / HiCar / CarPlay) on one screen; CarLife offers wireless on the same Wi-Fi and USB wired.
 - Wireless (Wi-Fi Direct / car hotspot / local hotspot) and USB.
 - HiCar QR code and PIN embedded in the home panel; car hotspot, band and head-unit Bluetooth address live under Settings → HiCar and persist.
 - CarPlay can reuse the car hotspot, so older head units without Wi-Fi Direct can still connect an iPhone.
@@ -156,7 +157,7 @@ Outputs land in `source/app/build/outputs/apk/github/{debug,release}/`.
 
 ## Roadmap
 
-- More CarLife wired vehicle compatibility.
+- More CarLife wired vehicle compatibility; on-car validation and reconnect hardening for CarLife wireless.
 - CarPlay wireless + wired working on real hardware.
 - HiCar USB wired validation and stability work.
 - Minimal phone-side companion app for Android phones without a native car link.
