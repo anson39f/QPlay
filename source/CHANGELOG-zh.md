@@ -1,3 +1,8 @@
+# QPlay 0.8.13（iCAR03 fork）— 2026-12-19
+
+- **Android 5.x 车机跑通投屏（突破 SDK 的 API 23 底线）**：Midrive M04（联发科 8665 车机，Android 5.1 API 22）上 QPlay 此前「点连接没反应」，设备信息页写明根因——SDK init 被跳过（ICCOA 原生库依赖 `__register_atfork`，bionic API 23 才有）。取证发现四个 .so 里唯一卡 API 22 的就是这一个符号（各 1 条重定位），于是随包新增 no-op shim `libqatfork.so`（`tools/gen_atfork_shim.py` 纯手工生成 ELF，armeabi-v7a + arm64-v8a）：API<23 时先加载它，SDK 加载 libovmsink/libusbio 时这条未定义符号解析到 shim 上，init 得以开始。车机进程不 fork，atfork 处理器 no-op 无副作用。代价：libusbio 在 5.1 上是否真能工作未验证（USB 栈很老），若加载/运行失败 AOA 有线照旧降级、无线不受影响；SDK 解码器等其余运行时行为同样未实测。
+- **低安卓变体与 DPI 设置退役**：主包（minSdk 16）现在覆盖 Android 4.1+ 全部车机（5.x 靠上面的 shim），`-Plow` 变体与 CI 的 low 构建已删除，以后只出主包；设置里的 DPI 项（上游 Android Auto 残留，零调用方）、引导页 DPI 步、DPI 选择器视图与 18 个语言包里的 DPI 文案一并清除。
+
 # QPlay 0.8.12（iCAR03 fork）— 2026-12-19
 
 - **修复焦点收回没声音 + 退避失效**：0.8.11 实测两个问题。①静音是钉在「丢了焦点的 AudioTrack 实例」上的——收回监听器拿到焦点也救不回旧音轨（dumpsys 实证：持有 GAIN、音轨 started、依然无声），新增「播放器换新」：拿到焦点后若 SDK 音乐流仍处于非 GAIN，给手机发一对 PAUSE→PLAY（间隔 1.5s），SDK 销毁并重建 AudioTrack，新实例不带静音标记，立即出声；每轮丢焦点最多一次。②收回成功后误清了退避轮次，导致被回咬时永远停在 3.5s 第一档、把退避打成匀速拉锯——改为轮次只增不减，被抢后按 12s/30s 正常退避。

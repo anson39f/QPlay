@@ -104,13 +104,8 @@ val bydHudAllowedPackages = setOf(
 // 产物名自动带 _floating 后缀，避免两个包互相覆盖。
 val floatingWindow = (findProperty("floating") as String?)?.toBoolean() ?: false
 val windowResizeable = if (floatingWindow) "true" else "false"
-// 老车机版开关：-Plow=true 把 minSdk 降到 15（Android 4.0.3+），并额外覆写
-// contract 库的 minSdk。和 floating 一样在 master 上直接编，保证带上最新特性，
-// 不再依赖落后的 low-version 分支（那条分支停在 0.5.8）。
-val lowEndBuild = (findProperty("low") as String?)?.toBoolean() ?: false
 val overrideLibraries = buildString {
     append("rikka.shizuku.provider, rikka.shizuku.api, rikka.shizuku.shared, rikka.shizuku.aidl, com.topjohnwu.superuser, io.github.gcbond.openhc.platform")
-    if (lowEndBuild) append(", com.andrerinas.openheadunit.contract")
 }
 
 android {
@@ -186,14 +181,13 @@ android {
     defaultConfig {
         // QPlay installs as its own package so it can sit alongside DiAuto / DiPlay.
         applicationId = "com.qplay.app"
-        minSdk = if (lowEndBuild) 15 else 16
+        minSdk = 16
         targetSdk = 36
-        versionCode = 124
-        versionName = "0.8.12"
+        versionCode = 125
+        versionName = "0.8.13"
         setProperty(
             "archivesBaseName",
-            if (lowEndBuild) "QPlay-${versionName}-low"
-            else if (floatingWindow) "QPlay-${versionName}_floating"
+            if (floatingWindow) "QPlay-${versionName}_floating"
             else "QPlay-${versionName}"
         )
         // 清单里 application / 投屏页的 resizeableActivity 都取这个占位符（见文件头部说明）。
@@ -356,10 +350,7 @@ android {
                 if(variant.buildType.name == "release") {
                     outputFileName = "QPlay-${variant.versionName}.apk"
                 }
-                // 低安卓版 / 浮窗版与全屏版同版本号，靠后缀区分，避免互相覆盖。
-                if (lowEndBuild) {
-                    outputFileName = outputFileName.removeSuffix(".apk") + "-low.apk"
-                }
+                // 浮窗版与全屏版同版本号，靠后缀区分，避免互相覆盖。
                 if (floatingWindow) {
                     outputFileName = outputFileName.removeSuffix(".apk") + "_floating.apk"
                 }

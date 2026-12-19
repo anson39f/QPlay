@@ -152,7 +152,7 @@ object DeviceInfoReport {
 
         section("Compatibility verdict")
         line("sdkInit", if (Build.VERSION.SDK_INT >= 23) "ALLOWED (API>=23)"
-                else "SKIPPED (API<23: native libs need __register_atfork)")
+                else "ATTEMPTED (API<23: libqatfork.so atfork shim)")
         line("base64Shim", if (Build.VERSION.SDK_INT < 26) "ACTIVE (API<26: java.util.Base64 compat)"
                 else "not needed (API>=26)")
         line("p2p5g", if (process64) "allowed (64-bit process)" else "2.4G only (32-bit process)")
@@ -161,7 +161,7 @@ object DeviceInfoReport {
             bitnessMatch != "OK" -> "MISMATCH -> check installed ABI variant"
             else -> "OK"
         })
-        line("hint", "SDK init needs API 23+; API<26 uses Base64 shim; 32-bit forces 2.4G.")
+        line("hint", "SDK init needs API 23+ (API<23 via atfork shim); API<26 uses Base64 shim; 32-bit forces 2.4G.")
 
         section("USB")
         // 0.7.16（QQ 群报障「OPPO 车联有线死活检测不到」，用户反证同车同口的 CarPlay 与魔改版

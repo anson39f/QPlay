@@ -2332,8 +2332,9 @@ public class IccoaManager {
                     + "nativeLibraryDir 内 " + count + " 个 .so，"
                     + "libovmsink.so=" + (sink ? "有" : "缺") + " libusbio.so=" + (usbio ? "有" : "缺"));
             if (android.os.Build.VERSION.SDK_INT < MIN_SDK_FOR_NATIVE_LIBS) {
-                log("✗✗ Android < 6.0：ICCOA 原生库依赖 __register_atfork（API 23 起），本机无法加载 —— "
-                        + "投屏走不通；BLE 发现仍可靠兜底广播。");
+                log("※ Android < 6.0：ICCOA 原生库依赖 __register_atfork（API 23 起）；"
+                        + "0.8.13 起由 libqatfork.so shim 兜底，能否加载看 init 结果 —— "
+                        + "BLE 发现不依赖 SDK，始终可用。");
             } else if (!sink) {
                 log("✗✗ 缺 libovmsink.so —— 安装时原生库被裁掉或 APK 不含本机 ABI。"
                         + "SDK 初始化必然失败，投屏走不通；BLE 发现仍可靠兜底广播。");
@@ -2359,12 +2360,19 @@ public class IccoaManager {
 
     private void initSdk(UCarConfig config) {
         if (android.os.Build.VERSION.SDK_INT < MIN_SDK_FOR_NATIVE_LIBS) {
-            // 不去碰 adapter.init()：SDK 内部 System.loadLibrary 会在 5.x 上抛
-            // UnsatisfiedLinkError(__register_atfork)，且可能发生在 SDK 自己的线程里被吞掉。
-            log("✗ Android " + android.os.Build.VERSION.RELEASE + " < 6.0：跳过 SDK init —— 原生库无法加载，"
-                    + "需要 Android 6.0（API 23）及以上");
-            startFallbackRescue("Android < 6.0，原生库不可用");
-            return;
+            // Android 5.x：bionic 无 __register_atfork（API 23 才有），ICCOA 原生库 dlopen 必然失败。
+            // 0.8.13 起随包带 libqatfork.so（no-op shim，tools/gen_atfork_shim.py 生成）：
+            // 先加载它，SDK 加载 libovmsink/libusbio 时这条未定义符号解析到 shim 上。
+            // 车机进程不 fork，atfork 处理器 no-op 无副作用；加载失败则照旧降级兜底广播。
+            try {
+                System.loadLibrary("qatfork");
+                log("✓ Android " + android.os.Build.VERSION.RELEASE + " < 6.0：已加载 libqatfork.so"
+                        + "（__register_atfork no-op shim），尝试 SDK init");
+            } catch (Throwable t) {
+                log("✗ libqatfork.so 加载失败: " + t);
+                startFallbackRescue("Android < 6.0，shim 不可用");
+                return;
+            }
         }
         boolean posted;
         try {
