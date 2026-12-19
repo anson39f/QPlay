@@ -288,6 +288,41 @@
                         android:textSize="16sp" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
 
+                <!-- CarLife 无线/有线 Tab（2026-12-18）：与 CarLink 的 link_mode_tabs 分开，
+                     因为 CarLife+ 与 ICCOA 的网络前提不同，不能共用 usbLinkPreferred。
+                     无线 = 同一 Wi-Fi 下由手机 CarLife+ 提供服务；有线 = USB AOA。 -->
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/carlife_link_tabs"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:visibility="gone"
+                    app:checkedButton="@id/carlife_link_wired"
+                    app:cornerRadius="16dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/carlife_link_wireless"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/link_mode_wireless"
+                        android:textAllCaps="false"
+                        android:textSize="16sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/carlife_link_wired"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/link_mode_usb"
+                        android:textAllCaps="false"
+                        android:textSize="16sp" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+
                 <!-- CarLink 无线建网方式（2026-12-10 用户要求）：和 HiCar Tab 一样直接放在首页，
                      不再藏进「连接设置」。建网方式只在 SDK 首次初始化时读取，切换后需重启。 -->
                 <com.google.android.material.button.MaterialButtonToggleGroup

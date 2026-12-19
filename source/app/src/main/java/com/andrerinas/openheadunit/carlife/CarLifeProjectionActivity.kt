@@ -56,6 +56,11 @@ class CarLifeProjectionActivity : AppCompatActivity() {
     private val usbDetachReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == UsbManager.ACTION_USB_DEVICE_DETACHED) {
+                // 无线档不依赖 USB：拔插 U 盘/读卡器都不能杀掉局域网会话。
+                if (!App.provide(context).settings.carlifeWired) {
+                    AppLog.i("CarLifeProjection: 无线会话忽略 USB 拔出广播")
+                    return
+                }
                 // ★ 2026-12-18：车机 init.rc 周期重启内置 SD 读卡器（067b:2731）时也会
                 //   发系统级 DETACHED 广播。不过滤会把健康的 CarLife+ 会话误杀并退回首页
                 //   （内核日志实证：手机从未掉线）。只有 AOA 配件（手机）拔出才断开；
@@ -139,17 +144,16 @@ class CarLifeProjectionActivity : AppCompatActivity() {
 
         // 初始化 CarLife SDK
         CarLifeManager.init(applicationContext)
-        // 首页的 CarLife 入口本轮固定 USB 有线（AOA），不读取 CarLink 的全局通道偏好。
-        val wireless = false
+        // 通道跟随启动页 CarLife 小 Tab：无线 = CarLife+ 局域网，有线 = USB AOA。
+        val wireless = !App.provide(this).settings.carlifeWired
         AppLog.i("CarLifeProjection: link = ${if (wireless) "wireless" else "usb(AOA)"}")
-        // 已连接的 CarLife+ 会话只补绑 Surface；历史无线会话则断开并改走本轮开放的 USB 有线。
+        // 已连接的会话只补绑 Surface；档位变了才断开按新档位重连。
         if (CarLifeManager.state.value.connected && CarLifeManager.isWirelessMode() != wireless) {
             AppLog.i("CarLifeProjection: 档位变了（wireless=${!wireless} -> $wireless），先断开再按新档位重连")
             CarLifeManager.disconnect()
             CarLifeManager.startConnect(wireless)
         } else if (CarLifeManager.state.value.connected) {
             AppLog.i("CarLifeProjection: 已连接，跳过重连")
-            // 保留统一兜底；当前实现不会为 USB 启动无线扫描。
             CarLifeManager.ensureWirelessScanning(wireless)
             com.qplay.app.floating.ProjectionRegistry.enter(this)
         } else {
@@ -183,8 +187,8 @@ class CarLifeProjectionActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        // CarLife 首页当前只开放 USB 有线；这里保留幂等兜底，但不启动无线扫描。
-        val wireless = false
+        // 通道跟随启动页偏好；无线档只需保持发现，有线档等 AOA 泵。
+        val wireless = !App.provide(this).settings.carlifeWired
         CarLifeManager.ensureWirelessScanning(wireless)
         // 监听拔线：立即断开回首页，不停在"正在连接"界面。
         registerReceiver(usbDetachReceiver, IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED))

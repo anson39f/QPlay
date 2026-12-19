@@ -1796,6 +1796,18 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean("usb-link-preferred", false)
         set(value) = prefs.edit().putBoolean("usb-link-preferred", value).apply()
 
+    /**
+     * CarLife 通道：true = USB 有线（AOA），false = 无线（CarLife+ 同一局域网）。
+     *
+     * <p>刻意与 [usbLinkPreferred] 分开存储：CarLink 的无线建立在 ICCOA 的 BLE / WLAN 直连 /
+     * 车机热点上，CarLife+ 的无线则要求手机与车机在同一网段（手机开热点车机连，或反过来），
+     * 两套网络前提不同，共用一个开关会把「CarLink 选了有线」误当成「CarLife 也要有线」。
+     * 默认 true 保留 0.8.5 的 USB 有线行为，老用户升级后不会被静默切到无线。
+     */
+    var carlifeWired: Boolean
+        get() = prefs.getBoolean("carlife-wired", true)
+        set(value) = prefs.edit().putBoolean("carlife-wired", value).apply()
+
     // Whether the Native AA handshake opens with a WifiVersionRequest (Type 4), as real head units
     // and the OEM ZLink app do, instead of going straight to WifiStartRequest.
     //

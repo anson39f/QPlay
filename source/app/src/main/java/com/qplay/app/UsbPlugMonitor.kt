@@ -139,8 +139,17 @@ class UsbPlugMonitor : BroadcastReceiver() {
         val autoLaunch = runCatching { Settings.isListenForUsbDevicesEnabled(context) }.getOrDefault(false)
         if (autoLaunch) return true
         if (carLinkSelected && ProjectionArbiter.owner() == ProjectionMode.CARLINK) return true
-        return ProjectionMode.current(context) == ProjectionMode.CARLIFE &&
-            com.andrerinas.openheadunit.carlife.CarLifeManager.isSessionActive()
+        // CarLife 无线不碰 USB：无线会话活跃时插 U 盘/读卡器都不该弹授权框。
+        // 有线会话（用户主动打开投屏 / 切到有线档）才允许申请该次连接必需的权限。
+        return isCarLifeWiredSessionActive(context)
+    }
+
+    private fun isCarLifeWiredSessionActive(context: Context): Boolean {
+        if (ProjectionMode.current(context) != ProjectionMode.CARLIFE) return false
+        return runCatching {
+            com.andrerinas.openheadunit.carlife.CarLifeManager.isSessionActive() &&
+                !com.andrerinas.openheadunit.carlife.CarLifeManager.isWirelessMode()
+        }.getOrDefault(false)
     }
 
     private fun logAttach(context: Context, device: UsbDevice, verb: String) {
@@ -159,14 +168,17 @@ class UsbPlugMonitor : BroadcastReceiver() {
 
     /** 档位标签：HiCar Tab 优先，其次当前投屏模式，再带 CarLink 的全局无线/有线偏好。 */
     private fun currentTabLabel(context: Context): String {
+        val mode = try { ProjectionMode.current(context) } catch (_: Throwable) { null }
         val link = try {
-            if (App.provide(context).settings.usbLinkPreferred) "有线" else "无线"
+            val wired = if (mode == ProjectionMode.CARLIFE) App.provide(context).settings.carlifeWired
+            else App.provide(context).settings.usbLinkPreferred
+            if (wired) "有线" else "无线"
         } catch (_: Throwable) {
             "?"
         }
         val tab = try {
             if (com.qplay.hicar.WirelessPreferences(context).homeHiCarTab) "HiCar"
-            else ProjectionMode.current(context).label
+            else mode?.label ?: "?"
         } catch (_: Throwable) {
             "?"
         }
