@@ -121,6 +121,15 @@
   .chan .t { color: var(--ink-3); font-size: 12px; letter-spacing: 1px; margin-bottom: 4px; }
   .chan .v { font-weight: 600; }
 
+  /* ---- gallery ---- */
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  figure { margin: 0; }
+  figure img {
+    width: 100%; display: block; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card);
+  }
+  figure figcaption { color: var(--ink-3); font-size: 12px; margin-top: 6px; }
+
   /* ---- donors ---- */
   ol.donors { color: var(--ink-2); padding-left: 20px; font-size: 14px; }
   ol.donors li { margin: 3px 0; }
@@ -170,6 +179,25 @@
   </section>
 
   <section>
+    <p class="kicker">宣 传 素 材</p>
+    <h2>概念示意（AI 生成，非实拍）</h2>
+    <div class="shots">
+      <figure>
+        <img src="marketing/images/xhs-01-cover.png" alt="手机与车机同屏联动概念图" loading="lazy">
+        <figcaption>手机与车机导航同屏联动</figcaption>
+      </figure>
+      <figure>
+        <img src="marketing/images/dy-01-cover.png" alt="手机与车机互联配对概念图" loading="lazy">
+        <figcaption>手机与车机数字互联</figcaption>
+      </figure>
+      <figure>
+        <img src="marketing/images/xhs-03.png" alt="座舱数字互联概念图" loading="lazy">
+        <figcaption>座舱智能互联</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
     <p class="kicker">下 载</p>
     <h2>最新版 APK</h2>
     <div class="dl">
@@ -214,6 +242,8 @@
     <ol class="donors">
       <li>姜健 — 2026-12-09（5 元）</li>
       <li>2024 — 2026-12-11（5 元）</li>
+      <li>深蓝 — 2026-12-18（30 元）</li>
+      <li>稀饭.exe — 2026-12-19（10 元）</li>
     </ol>
   </section>
 
