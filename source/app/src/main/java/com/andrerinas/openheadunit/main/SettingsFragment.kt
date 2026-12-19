@@ -79,7 +79,7 @@ class SettingsFragment : Fragment() {
     // Wireless items here only appear in Basic when the user connects wirelessly (see filterSettings).
     private val basicSettingIds = setOf(
         "staticBSSID", "appLanguage", "autoStartSettings", "autoConnectSettings", "resolution",
-        "dpiPixelDensity", "viewMode", "screenOrientation", "fpsLimit", "musicViaBluetooth", "enableAudioSink", "micSettings", "audioVolumeOffsets",
+        "viewMode", "screenOrientation", "fpsLimit", "musicViaBluetooth", "enableAudioSink", "micSettings", "audioVolumeOffsets",
         "keymap"
     )
 
@@ -90,7 +90,6 @@ class SettingsFragment : Fragment() {
     private var pendingShowNavigationNotifications: Boolean? = null
     private var pendingSyncMediaSessionAaMetadata: Boolean? = null
     private var pendingResolution: Int? = null
-    private var pendingDpi: Int? = null
     private var pendingPixelAspectRatioE4: Int? = null
     private var pendingStaticBSSID: String? = null
     private var pendingFullscreenMode: Settings.FullscreenMode? = null
@@ -110,7 +109,7 @@ class SettingsFragment : Fragment() {
     private var pendingEnableRotary: Boolean? = null
     private var pendingMediaKeyRouting: MediaKeyRoutingPolicy.Mode? = null
 
-    // iCAR03 定制项的待存值（保存前先挂在 pending 上，与其他设置同一套改动检测）
+    // iCAR03 瀹氬埗椤圭殑寰呭瓨鍊硷紙淇濆瓨鍓嶅厛鎸傚湪 pending 涓婏紝涓庡叾浠栬缃悓涓€濂楁敼鍔ㄦ娴嬶級
     private var pendingCastFps: Int? = null
     private var pendingCastHevc: Boolean? = null
     private var pendingAudioLatencyMultiplier: Int? = null
@@ -151,8 +150,8 @@ class SettingsFragment : Fragment() {
     private val RESET_ITEM_ID = 1002
     private var pendingStorageAction: (() -> Unit)? = null
 
-    // 悬浮球的权限回跳 launcher 已随「悬浮球」项一起移到设置根页（DriveSettingsFragment），
-    // 这里不再重复一份（2026-12-13 用户要求去重）。
+    // 鎮诞鐞冪殑鏉冮檺鍥炶烦 launcher 宸查殢銆屾偓娴悆銆嶉」涓€璧风Щ鍒拌缃牴椤碉紙DriveSettingsFragment锛夛紝
+    // 杩欓噷涓嶅啀閲嶅涓€浠斤紙2026-12-13 鐢ㄦ埛瑕佹眰鍘婚噸锛夈€?
 
     private val storagePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
         val action = pendingStorageAction
@@ -206,114 +205,7 @@ class SettingsFragment : Fragment() {
         pendingCastFps = settings.castFps
         pendingCastHevc = settings.castHevc
         pendingResolution = settings.resolutionId
-        pendingDpi = settings.dpiPixelDensity
-        pendingPixelAspectRatioE4 = settings.pixelAspectRatioE4
-        pendingStaticBSSID = settings.staticBSSID
-        pendingFullscreenMode = settings.fullscreenMode
-        pendingViewMode = settings.viewMode
-        pendingForceSoftware = settings.forceSoftwareDecoding
-        pendingVideoCodec = settings.videoCodec
-        pendingFpsLimit = settings.fpsLimit
-        pendingBluetoothAddress = settings.bluetoothAddress
-        pendingMusicViaBluetooth = settings.musicViaBluetooth
-        pendingEnableAudioSink = settings.enableAudioSink
-        pendingStaticAudioFocus = settings.staticAudioFocus
-        pendingPlaybackFocusMode = settings.playbackFocusMode
-        pendingSeparateAudioStreams = settings.separateAudioStreams
-        pendingUseAacAudio = settings.useAacAudio
-        pendingAttachHwDspEqualizer = settings.attachHwDspEqualizer
-        pendingMicInputSource = settings.micInputSource
-        pendingEnableRotary = settings.enableRotary
-        pendingMediaKeyRouting = settings.mediaKeyRouting
-        pendingAudioLatencyMultiplier = settings.audioLatencyMultiplier
-        pendingShowFpsCounter = settings.showFpsCounter
-        pendingShowToastMessages = settings.showToastMessages
-        pendingScreenOrientation = settings.screenOrientation
-        pendingAppLanguage = settings.appLanguage
 
-        // Initialize local state for stretch to fill
-        pendingStretchToFill = settings.stretchToFill
-        pendingForcedScale = settings.forcedScale
-        pendingHudMirroring = settings.hudMirroring
-        pendingUseMeasuredTouchSurface = settings.useMeasuredTouchSurface
-
-        pendingKillOnDisconnect = settings.killOnDisconnect
-        pendingFakeSpeed = settings.fakeSpeed
-
-        pendingWifiConnectionMode = settings.wifiConnectionMode
-        pendingHelperConnectionStrategy = settings.helperConnectionStrategy
-        pendingWaitForWifi = settings.waitForWifiBeforeWifiDirect
-        pendingWaitForWifiTimeout = settings.waitForWifiTimeout
-
-        pendingInsetLeft = settings.insetLeft
-        pendingInsetTop = settings.insetTop
-        pendingInsetRight = settings.insetRight
-        pendingInsetBottom = settings.insetBottom
-        // UI Scale pending values (percent)
-        pendingUiScaleHomePercent = settings.uiScaleHomePercent
-        pendingUiScaleSettingsPercent = settings.uiScaleSettingsPercent
-
-        pendingMediaVolumeOffset = settings.mediaVolumeOffset
-        pendingAssistantVolumeOffset = settings.assistantVolumeOffset
-        pendingNavigationVolumeOffset = settings.navigationVolumeOffset
-
-        // Loading screen settings are handled in LoadingScreenFragment (saves directly)
-
-        // Intercept system back button
-        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                handleBackPress()
-            }
-        })
-
-        toolbar = view.findViewById(R.id.toolbar)
-        settingsAdapter = SettingsAdapter()
-        settingsRecyclerView = view.findViewById(R.id.settingsRecyclerView)
-        settingsRecyclerView.layoutManager = LinearLayoutManager(requireContext())
-        settingsRecyclerView.adapter = settingsAdapter
-
-        setupTabsAndSearch(view)
-
-        // Receive the DPI chosen in the DPI sub-screen and feed it into the pending flow,
-        // so the main "Save (Reconnect needed)" applies it.
-        findNavController().currentBackStackEntry
-            ?.savedStateHandle
-            ?.getLiveData<Int>(DpiSettingsFragment.KEY_DPI_RESULT)
-            ?.observe(viewLifecycleOwner) { newDpi ->
-                if (newDpi != pendingDpi) {
-                    pendingDpi = newDpi
-                    checkChanges()
-                    updateSettingsList()
-                }
-            }
-
-        updateSettingsList()
-        setupToolbar()
-
-        savedInstanceState?.getParcelable<android.os.Parcelable>("recycler_scroll")?.let {
-            settingsRecyclerView.layoutManager?.onRestoreInstanceState(it)
-        }
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        if (::settingsRecyclerView.isInitialized) {
-            settingsRecyclerView.layoutManager?.onSaveInstanceState()?.let {
-                outState.putParcelable("recycler_scroll", it)
-            }
-        }
-    }
-
-    private fun reloadPendingStateFromSettings() {
-        pendingUseGps = settings.useGpsForNavigation
-        pendingClusterMapEnabled = settings.clusterMapEnabled
-        pendingClusterMapTrigger = settings.clusterMapTrigger
-        pendingShowNavigationNotifications = settings.showNavigationNotifications
-        pendingSyncMediaSessionAaMetadata = settings.syncMediaSessionWithAaMetadata
-        pendingCastFps = settings.castFps
-        pendingCastHevc = settings.castHevc
-        pendingResolution = settings.resolutionId
-        pendingDpi = settings.dpiPixelDensity
         pendingPixelAspectRatioE4 = settings.pixelAspectRatioE4
         pendingFullscreenMode = settings.fullscreenMode
         pendingViewMode = settings.viewMode
@@ -390,6 +282,57 @@ class SettingsFragment : Fragment() {
         }
     }
 
+    private fun reloadPendingStateFromSettings() {
+        pendingUseGps = settings.useGpsForNavigation
+        pendingClusterMapEnabled = settings.clusterMapEnabled
+        pendingClusterMapTrigger = settings.clusterMapTrigger
+        pendingShowNavigationNotifications = settings.showNavigationNotifications
+        pendingSyncMediaSessionAaMetadata = settings.syncMediaSessionWithAaMetadata
+        pendingCastFps = settings.castFps
+        pendingCastHevc = settings.castHevc
+        pendingResolution = settings.resolutionId
+        pendingPixelAspectRatioE4 = settings.pixelAspectRatioE4
+        pendingFullscreenMode = settings.fullscreenMode
+        pendingViewMode = settings.viewMode
+        pendingForceSoftware = settings.forceSoftwareDecoding
+        pendingVideoCodec = settings.videoCodec
+        pendingFpsLimit = settings.fpsLimit
+        pendingBluetoothAddress = settings.bluetoothAddress
+        pendingMusicViaBluetooth = settings.musicViaBluetooth
+        pendingEnableAudioSink = settings.enableAudioSink
+        pendingStaticAudioFocus = settings.staticAudioFocus
+        pendingPlaybackFocusMode = settings.playbackFocusMode
+        pendingSeparateAudioStreams = settings.separateAudioStreams
+        pendingUseAacAudio = settings.useAacAudio
+        pendingAttachHwDspEqualizer = settings.attachHwDspEqualizer
+        pendingEnableRotary = settings.enableRotary
+        pendingMediaKeyRouting = settings.mediaKeyRouting
+        pendingAudioLatencyMultiplier = settings.audioLatencyMultiplier
+        pendingShowFpsCounter = settings.showFpsCounter
+        pendingShowToastMessages = settings.showToastMessages
+        pendingScreenOrientation = settings.screenOrientation
+        pendingAppLanguage = settings.appLanguage
+        pendingStretchToFill = settings.stretchToFill
+        pendingForcedScale = settings.forcedScale
+        pendingHudMirroring = settings.hudMirroring
+        pendingUseMeasuredTouchSurface = settings.useMeasuredTouchSurface
+        pendingKillOnDisconnect = settings.killOnDisconnect
+        pendingFakeSpeed = settings.fakeSpeed
+        pendingWifiConnectionMode = settings.wifiConnectionMode
+        pendingHelperConnectionStrategy = settings.helperConnectionStrategy
+        pendingWaitForWifi = settings.waitForWifiBeforeWifiDirect
+        pendingWaitForWifiTimeout = settings.waitForWifiTimeout
+        pendingInsetLeft = settings.insetLeft
+        pendingInsetTop = settings.insetTop
+        pendingInsetRight = settings.insetRight
+        pendingInsetBottom = settings.insetBottom
+        pendingUiScaleHomePercent = settings.uiScaleHomePercent
+        pendingUiScaleSettingsPercent = settings.uiScaleSettingsPercent
+        pendingMediaVolumeOffset = settings.mediaVolumeOffset
+        pendingAssistantVolumeOffset = settings.assistantVolumeOffset
+        pendingNavigationVolumeOffset = settings.navigationVolumeOffset
+    }
+
     private fun saveSettings() {
         val languageChanged = pendingAppLanguage != settings.appLanguage
 
@@ -409,7 +352,6 @@ class SettingsFragment : Fragment() {
         pendingShowNavigationNotifications?.let { settings.showNavigationNotifications = it }
         pendingSyncMediaSessionAaMetadata?.let { settings.syncMediaSessionWithAaMetadata = it }
         pendingResolution?.let { settings.resolutionId = it }
-        pendingDpi?.let { settings.dpiPixelDensity = it }
         pendingPixelAspectRatioE4?.let { settings.pixelAspectRatioE4 = it }
         pendingStaticBSSID?.let { settings.staticBSSID = it }
         pendingFullscreenMode?.let { settings.fullscreenMode = it }
@@ -430,7 +372,7 @@ class SettingsFragment : Fragment() {
         pendingEnableRotary?.let { settings.enableRotary = it }
         pendingMediaKeyRouting?.let { settings.mediaKeyRouting = it }
 
-        // iCAR03 定制项（castFps/castHevc 由 IccoaManager 在 SDK 初始化时读取）
+        // iCAR03 瀹氬埗椤癸紙castFps/castHevc 鐢?IccoaManager 鍦?SDK 鍒濆鍖栨椂璇诲彇锛?
         pendingCastFps?.let { settings.castFps = it }
         pendingCastHevc?.let { settings.castHevc = it }
         pendingAudioLatencyMultiplier?.let { settings.audioLatencyMultiplier = it }
@@ -472,9 +414,9 @@ class SettingsFragment : Fragment() {
         settings.commit()
         AppLog.init(settings, requireContext().applicationContext)
 
-        // iCAR03 方控开关即时生效：MediaSession 的接管/释放重算一次，不必等下次重连。
+        // iCAR03 鏂规帶寮€鍏冲嵆鏃剁敓鏁堬細MediaSession 鐨勬帴绠?閲婃斁閲嶇畻涓€娆★紝涓嶅繀绛変笅娆￠噸杩炪€?
         App.provide(requireContext()).steeringWheelKeyForwarder.refresh()
-        // CAN 通道同理：开关关掉要立刻解绑并还原放行位，不能等下次断连。
+        // CAN 閫氶亾鍚岀悊锛氬紑鍏冲叧鎺夎绔嬪埢瑙ｇ粦骞惰繕鍘熸斁琛屼綅锛屼笉鑳界瓑涓嬫鏂繛銆?
         App.provide(requireContext()).cheryCanKeyBridge.refresh()
 
         // View mode is only the local rendering backend, so apply it to a running projection
@@ -530,7 +472,6 @@ class SettingsFragment : Fragment() {
                         pendingShowNavigationNotifications != settings.showNavigationNotifications ||
                         pendingSyncMediaSessionAaMetadata != settings.syncMediaSessionWithAaMetadata ||
                         pendingResolution != settings.resolutionId ||
-                        pendingDpi != settings.dpiPixelDensity ||
                         pendingPixelAspectRatioE4 != settings.pixelAspectRatioE4 ||
                         pendingStaticBSSID != settings.staticBSSID ||
                         pendingFullscreenMode != settings.fullscreenMode ||
@@ -580,13 +521,12 @@ class SettingsFragment : Fragment() {
         requiresRestart = pendingResolution != settings.resolutionId ||
                           pendingVideoCodec != settings.videoCodec ||
                           pendingFpsLimit != settings.fpsLimit ||
-                          pendingDpi != settings.dpiPixelDensity ||
                           pendingPixelAspectRatioE4 != settings.pixelAspectRatioE4 ||
             pendingStaticBSSID != settings.staticBSSID ||
                           pendingForceSoftware != settings.forceSoftwareDecoding ||
                           pendingEnableRotary != settings.enableRotary ||
                           pendingMusicViaBluetooth != settings.musicViaBluetooth ||
-                          // iCAR03：帧率/HEVC 在 SDK 初始化时进 buildConfig，进程重启后才生效
+                          // iCAR03锛氬抚鐜?HEVC 鍦?SDK 鍒濆鍖栨椂杩?buildConfig锛岃繘绋嬮噸鍚悗鎵嶇敓鏁?
                           pendingCastFps != settings.castFps ||
                           pendingCastHevc != settings.castHevc ||
                         pendingEnableAudioSink != settings.enableAudioSink ||
@@ -707,7 +647,7 @@ class SettingsFragment : Fragment() {
         items.add(SettingItem.SettingEntry(
             stableId = "uiScale",
             nameResId = R.string.ui_scale,
-            value = "${getString(R.string.ui_scale_home)}: ${pendingUiScaleHomePercent ?: 100}% · %",
+            value = "${getString(R.string.ui_scale_home)}: ${pendingUiScaleHomePercent ?: 100}% 路 %",
             onClick = { _ ->
                 showUiScaleDialog()
             }
@@ -725,16 +665,16 @@ class SettingsFragment : Fragment() {
             }
         ))
 
-        // 悬浮球已移到设置根页（DriveSettingsFragment 的独立开关），这里不再重复一份
-        // （2026-12-13 用户要求去重）。
+        // 鎮诞鐞冨凡绉诲埌璁剧疆鏍归〉锛圖riveSettingsFragment 鐨勭嫭绔嬪紑鍏筹級锛岃繖閲屼笉鍐嶉噸澶嶄竴浠?
+        // 锛?026-12-13 鐢ㄦ埛瑕佹眰鍘婚噸锛夈€?
 
-        // 方控转发开关已并入「方向盘按键与映射」页（2026-12-13 用户要求合并入口），
-        // 这里不再单独列一份；开关与 CAN 键值都在 KeymapFragment 里即时保存生效。
+        // 鏂规帶杞彂寮€鍏冲凡骞跺叆銆屾柟鍚戠洏鎸夐敭涓庢槧灏勩€嶉〉锛?026-12-13 鐢ㄦ埛瑕佹眰鍚堝苟鍏ュ彛锛夛紝
+        // 杩欓噷涓嶅啀鍗曠嫭鍒椾竴浠斤紱寮€鍏充笌 CAN 閿€奸兘鍦?KeymapFragment 閲屽嵆鏃朵繚瀛樼敓鏁堛€?
 
 
         // --- CarWith / ICCOA ---
-        // 「仅 5G」与 AP 通道复用配置均已合并到「设置 -> 连接设置」（ConnectionSetupFragment），
-        // 不再在本页单独暴露；偏好键（iccoa-five-ghz-only / ap_reuse 等）与读写口不变。
+        // 銆屼粎 5G銆嶄笌 AP 閫氶亾澶嶇敤閰嶇疆鍧囧凡鍚堝苟鍒般€岃缃?-> 杩炴帴璁剧疆銆嶏紙ConnectionSetupFragment锛夛紝
+        // 涓嶅啀鍦ㄦ湰椤靛崟鐙毚闇诧紱鍋忓ソ閿紙iccoa-five-ghz-only / ap_reuse 绛夛級涓庤鍐欏彛涓嶅彉銆?
 
         // --- Wireless Connection ---
         items.add(SettingItem.CategoryHeader("wirelessConnection", R.string.category_wireless))
@@ -859,7 +799,7 @@ class SettingsFragment : Fragment() {
 
         val appThemeTitles = resources.getStringArray(R.array.app_theme)
         val nightModeTitles = resources.getStringArray(R.array.night_mode)
-        val darkModeValue = "${getString(R.string.app_theme_short)}: ${appThemeTitles[settings.appTheme.value]} · " +
+        val darkModeValue = "${getString(R.string.app_theme_short)}: ${appThemeTitles[settings.appTheme.value]} 路 " +
                 "${getString(R.string.night_mode_short)}: ${nightModeTitles[settings.nightMode.value]}"
         items.add(SettingItem.SettingEntry(
             stableId = "darkModeSettings",
@@ -959,9 +899,9 @@ class SettingsFragment : Fragment() {
             ))
         }
 
-        // iCAR03（2026-11-16 用户决策）：比亚迪 HUD/仪表盘相关内容整体下线 —— 本车与 BYD
-        // 通道无关，bydNavigation 开关、bydDiagnostics 诊断入口不再出现在设置页。
-        // hud 包代码保留（cluster 复用其基建），仅 UI 无入口、设置值不再可变。
+        // iCAR03锛?026-11-16 鐢ㄦ埛鍐崇瓥锛夛細姣斾簹杩?HUD/浠〃鐩樼浉鍏冲唴瀹规暣浣撲笅绾?鈥斺€?鏈溅涓?BYD
+        // 閫氶亾鏃犲叧锛宐ydNavigation 寮€鍏炽€乥ydDiagnostics 璇婃柇鍏ュ彛涓嶅啀鍑虹幇鍦ㄨ缃〉銆?
+        // hud 鍖呬唬鐮佷繚鐣欙紙cluster 澶嶇敤鍏跺熀寤猴級锛屼粎 UI 鏃犲叆鍙ｃ€佽缃€间笉鍐嶅彲鍙樸€?
 
         items.add(SettingItem.ToggleSettingEntry(
             stableId = "clusterMap",
@@ -1030,21 +970,6 @@ class SettingsFragment : Fragment() {
             searchKeywords = Settings.Resolution.allRes.joinToString(" "),
             onClick = { showResolutionDialog() }
         ))
-
-        items.add(SettingItem.SettingEntry(
-            stableId = "dpiPixelDensity",
-            nameResId = R.string.dpi,
-            value = if (pendingDpi == 0) getString(R.string.auto) else pendingDpi.toString(),
-            onClick = {
-                try {
-                    findNavController().navigate(R.id.action_settingsFragment_to_dpiSettingsFragment)
-                } catch (e: Exception) {
-                    // Failover
-                }
-            }
-        ))
-
-
 
         items.add(SettingItem.SettingEntry(
             stableId = "pixelAspectRatioE4",
@@ -1154,7 +1079,7 @@ class SettingsFragment : Fragment() {
                         val newOrientation = choices[whiches]
                         pendingScreenOrientation = newOrientation
 
-                        // 写设置 + 按需弹「需重新连接生效」——只作用于投屏画布，不转 App 界面
+                        // 鍐欒缃?+ 鎸夐渶寮广€岄渶閲嶆柊杩炴帴鐢熸晥銆嶁€斺€斿彧浣滅敤浜庢姇灞忕敾甯冿紝涓嶈浆 App 鐣岄潰
                         applyOrientationChange(requireActivity(), newOrientation)
 
                         checkChanges()
@@ -1284,7 +1209,7 @@ class SettingsFragment : Fragment() {
             }
         ))
 
-        // ---- iCAR03：ICCOA 投屏参数（SDK 初始化时读取，重启应用后生效）----
+        // ---- iCAR03锛欼CCOA 鎶曞睆鍙傛暟锛圫DK 鍒濆鍖栨椂璇诲彇锛岄噸鍚簲鐢ㄥ悗鐢熸晥锛?---
         items.add(SettingItem.SettingEntry(
             stableId = "castFps",
             nameResId = R.string.cast_fps,
@@ -1560,8 +1485,8 @@ class SettingsFragment : Fragment() {
             }
         ))
 
-        // 音频队列容量条目已移除（2026-11-16 iCAR03 实测定案）：它的消费方只有 AA 管线的
-        // AudioTrackWrapper（ICCOA-only 构建不经过），与 FPS 计数器同属死配置。
+        // 闊抽闃熷垪瀹归噺鏉＄洰宸茬Щ闄わ紙2026-11-16 iCAR03 瀹炴祴瀹氭锛夛細瀹冪殑娑堣垂鏂瑰彧鏈?AA 绠＄嚎鐨?
+        // AudioTrackWrapper锛圛CCOA-only 鏋勫缓涓嶇粡杩囷級锛屼笌 FPS 璁℃暟鍣ㄥ悓灞炴閰嶇疆銆?
 
         // --- Backup Settings ---
         items.add(SettingItem.CategoryHeader("backup", R.string.category_backup))
@@ -1657,7 +1582,7 @@ class SettingsFragment : Fragment() {
             }
         ))
 
-        // The single entry point for 5 GHz — and turning it OFF is how the group goes onto
+        // The single entry point for 5 GHz 鈥?and turning it OFF is how the group goes onto
         // 2.4 GHz (the former "Force WiFi Direct onto 2.4 GHz" debug switch was folded into it,
         // since the two asked for opposite bands): the car hotspot's band order (HotspotManager),
         // the WiFi Direct group band on every Android version (WifiDirectManager), and the
@@ -1934,8 +1859,8 @@ class SettingsFragment : Fragment() {
             }
         ))
 
-        // 「信息」分类（检查更新 / 设备信息 / 关于）已移除：设置根页本来就有这三张
-        // 独立卡片，这里再列一遍是重复入口（2026-12-13 用户要求去重）。
+        // 銆屼俊鎭€嶅垎绫伙紙妫€鏌ユ洿鏂?/ 璁惧淇℃伅 / 鍏充簬锛夊凡绉婚櫎锛氳缃牴椤垫湰鏉ュ氨鏈夎繖涓夊紶
+        // 鐙珛鍗＄墖锛岃繖閲屽啀鍒椾竴閬嶆槸閲嶅鍏ュ彛锛?026-12-13 鐢ㄦ埛瑕佹眰鍘婚噸锛夈€?
 
         fullSettingsList = items
         renderSettings(scrollState)
@@ -2020,7 +1945,7 @@ class SettingsFragment : Fragment() {
         return result
     }
 
-    // BYD 通道诊断/复制对话框已随 bydDiagnostics 入口一并移除（iCAR03 用户决策 2026-11-16）。
+    // BYD 閫氶亾璇婃柇/澶嶅埗瀵硅瘽妗嗗凡闅?bydDiagnostics 鍏ュ彛涓€骞剁Щ闄わ紙iCAR03 鐢ㄦ埛鍐崇瓥 2026-11-16锛夈€?
 
     private fun shouldShowItem(
         item: SettingItem,
@@ -2058,22 +1983,22 @@ class SettingsFragment : Fragment() {
     // Settings that are consumed only by the Android Auto (non-ICCOA) path. Under
     // BuildConfig.ICCOA_ONLY the AA path is dormant, so these are dead configuration and the
     // settings UI hides them so head-unit users don't see options that do nothing.
-    // Full list: 仅AA生效配置项梳理-20261022.md. The whole Wireless category is AA-only too.
+    // Full list: 浠匒A鐢熸晥閰嶇疆椤规⒊鐞?20261022.md. The whole Wireless category is AA-only too.
     private val aaOnlyStableIds = setOf(
         // General
         "connectionMode", "useLibusb",
         // Navigation
         "gpsNavigation", "clusterMap", "clusterMapTrigger", "showNavigationNotifications",
         // Graphic
-        // screenOrientation 不在此列：ICCOA 侧 ScreenSizePolicy 按它决定上报画布长短边序，
-        // 竖屏车机/竖屏平板依赖它协商编码画布，不再是 AA-only 死配置。
+        // screenOrientation 涓嶅湪姝ゅ垪锛欼CCOA 渚?ScreenSizePolicy 鎸夊畠鍐冲畾涓婃姤鐢诲竷闀跨煭杈瑰簭锛?
+        // 绔栧睆杞︽満/绔栧睆骞虫澘渚濊禆瀹冨崗鍟嗙紪鐮佺敾甯冿紝涓嶅啀鏄?AA-only 姝婚厤缃€?
         "resolution", "pixelAspectRatioE4", "customInsets", "startInFullscreenMode",
         "viewMode", "stretchToFill", "useMeasuredTouchSurface", "forcedScale",
         // Video
         "forceSoftwareDecoding", "softwareVideoDecoder", "videoCodec", "fpsLimit",
         // Input
-        // keymap 不在此列（2026-12-13）：该页已合并方控转发开关与 CAN 键值填写，
-        // 那些是 QPlay/奇瑞车机专属能力，藏起来就等于功能不可达。
+        // keymap 涓嶅湪姝ゅ垪锛?026-12-13锛夛細璇ラ〉宸插悎骞舵柟鎺ц浆鍙戝紑鍏充笌 CAN 閿€煎～鍐欙紝
+        // 閭ｄ簺鏄?QPlay/濂囩憺杞︽満涓撳睘鑳藉姏锛岃棌璧锋潵灏辩瓑浜庡姛鑳戒笉鍙揪銆?
         "enableRotary", "mediaKeyRouting", "mediaKeyRoutingHint", "mediaKeyRoutingScopeHint",
         // Audio
         "musicViaBluetooth", "enableAudioSink", "staticAudioFocus", "playbackFocusMode",
@@ -2938,7 +2863,7 @@ class SettingsFragment : Fragment() {
     }
 
     override fun onDestroyView() {
-        // 取消挂起的防抖保存，避免视图销毁后写入
+        // 鍙栨秷鎸傝捣鐨勯槻鎶栦繚瀛橈紝閬垮厤瑙嗗浘閿€姣佸悗鍐欏叆
         saveJob?.cancel()
         super.onDestroyView()
     }
@@ -2966,7 +2891,7 @@ class SettingsFragment : Fragment() {
     private fun showKillOnDisconnectWarning(conflicts: List<String>, hasAutoStartOnBoot: Boolean, hasAutoStartOnScreenOn: Boolean = false) {
         val message = buildString {
             if (conflicts.isNotEmpty()) {
-                val conflictList = conflicts.joinToString("\n") { "• $it" }
+                val conflictList = conflicts.joinToString("\n") { "鈥?$it" }
                 append(getString(R.string.kill_on_disconnect_warning, conflictList))
             }
             if (hasAutoStartOnBoot) {
@@ -3066,7 +2991,7 @@ class SettingsFragment : Fragment() {
         return if (enabledNames.isEmpty()) {
             getString(R.string.auto_connect_all_disabled)
         } else {
-            enabledNames.joinToString(" → ")
+            enabledNames.joinToString(" 鈫?")
         }
     }
 

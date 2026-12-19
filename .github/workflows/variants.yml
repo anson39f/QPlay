@@ -1,11 +1,10 @@
-name: Release variants (main + low-end)
+name: Release build (main)
 
-# 推送 master：只编译 low 变体并保存 Actions 构件，不创建或修改 Release。
-# 每次发版打 tag（v*）时，在 GitHub Actions 上编译变体并挂到该 tag 的 Release：
-#   - QPlay-<version>.apk               主包：远端编译（0.8.12 起不再依赖本地 release.sh）
-#   - QPlay-<version>-low.apk        老车机版：minSdk 15，额外覆写 contract 库
+# 推送 master：编译主包并保存 Actions 构件，不创建或修改 Release。
+# 每次发版打 tag（v*）时，在 GitHub Actions 上编译主包并挂到该 tag 的 Release：
+#   - QPlay-<version>.apk               主包：远端编译
 # Release 若不存在则自动创建，notes 从 source/CHANGELOG-zh.md 提取该版条目。
-# 浮动窗变体已停编（2026-12-17 用户决策：以后不编浮动窗版本）。
+# 低安卓（minSdk 15）与浮动窗变体均已停编（2026-12-19 用户决策：一个主包覆盖 4.1+ 全部车机）。
 # 标签从其实际指向的 commit 编译。
 on:
   push:
@@ -76,24 +75,13 @@ jobs:
             echo "WARNING: no identity file and QPLAY_IDENTITY secret not set, HiCar will not work"
           fi
 
-      # 两次构建共用 outputs 目录：第二次 assemble 会清掉第一次的产物。
-      # 所以每次构建完立刻复制到 staging，后续只从 staging 取。
-      # 主包只在发版（tag / 手动补传）时编译；master 分支推送保持 low-only 不变。
-      - name: Build main variant (tags only)
-        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+      # 主包：master 推送做 Actions 构件留存，tag / 手动触发时挂到 Release。
+      - name: Build main variant
         working-directory: source
         run: |
           ./gradlew :app:assembleGithubRelease --no-daemon --stacktrace
           mkdir -p ../staging
           cp app/build/outputs/apk/github/release/QPlay-*.apk ../staging/
-          rm -f ../staging/QPlay-*-low.apk
-
-      - name: Build low-end variant
-        working-directory: source
-        run: |
-          ./gradlew :app:assembleGithubRelease -Plow=true --no-daemon --stacktrace
-          mkdir -p ../staging
-          cp app/build/outputs/apk/github/release/QPlay-*-low.apk ../staging/
 
       - name: Generate sha256 files
         run: |
@@ -118,7 +106,7 @@ jobs:
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/')
         uses: actions/upload-artifact@v4
         with:
-          name: QPlay-master-low-${{ github.run_number }}
+          name: QPlay-master-${{ github.run_number }}
           path: staging/*
           if-no-files-found: error
 
@@ -182,14 +170,13 @@ jobs:
           if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_type }}" = "branch" ]; then
             echo "### master 分支编译构件已生成" >> "$GITHUB_STEP_SUMMARY"
             echo "" >> "$GITHUB_STEP_SUMMARY"
-            echo "- QPlay-<version>-low.apk（minSdk 15 老车机版）" >> "$GITHUB_STEP_SUMMARY"
+            echo "- QPlay-<version>.apk（主包）" >> "$GITHUB_STEP_SUMMARY"
             echo "" >> "$GITHUB_STEP_SUMMARY"
             echo "仅上传 Actions artifact，不修改 Release。" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "### 变体已挂到 $TAG" >> "$GITHUB_STEP_SUMMARY"
+            echo "### 主包已挂到 $TAG" >> "$GITHUB_STEP_SUMMARY"
             echo "" >> "$GITHUB_STEP_SUMMARY"
             echo "- QPlay-<version>.apk（主包，Actions 远端编译）" >> "$GITHUB_STEP_SUMMARY"
-            echo "- QPlay-<version>-low.apk（minSdk 15 老车机版）" >> "$GITHUB_STEP_SUMMARY"
             echo "" >> "$GITHUB_STEP_SUMMARY"
-            echo "变体从 tag 指向的 commit 编译，含该版全部最新特性；浮动窗变体已停编。" >> "$GITHUB_STEP_SUMMARY"
+            echo "从 tag 指向的 commit 编译，含该版全部最新特性；低安卓与浮动窗变体已停编。" >> "$GITHUB_STEP_SUMMARY"
           fi

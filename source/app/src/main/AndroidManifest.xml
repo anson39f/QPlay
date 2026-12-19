@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- low 构建（老车机）额外覆写 contract 库的 minSdk；普通构建保持原列表。 -->
+    <!-- minSdk 16 主包；uses-sdk 覆写列表供 shizuku / openhc 等高 minSdk 库使用。-->
     <uses-sdk tools:overrideLibrary="${overrideLibraries}" />
 
     <queries>

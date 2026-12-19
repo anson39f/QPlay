@@ -388,12 +388,6 @@ class Settings(private val context: Context) {
             prefs.edit().putInt(KEY_PROJECTION_ORIENTATION, value).apply()
         }
 
-    var dpiPixelDensity: Int
-        get() = prefs.getInt("dpi-pixel-density", 0) // Default 0 for Auto
-        set(value) {
-            prefs.edit().putInt("dpi-pixel-density", value).apply()
-        }
-
     var pixelAspectRatioE4: Int
         get() = prefs.getInt("pixel-aspect-ratio-e4", 10000) // Default 10000 = 1.0 (square pixels)
         set(value) {
