@@ -153,6 +153,16 @@ object DeviceInfoReport {
         section("Compatibility verdict")
         line("sdkInit", if (Build.VERSION.SDK_INT >= 23) "ALLOWED (API>=23)"
                 else "ATTEMPTED (API<23: libqatfork.so atfork shim)")
+        // init 结果摄进报告：老车机（API<23）上 init 可能仍失败，报告必须自带结论，
+        // 不用等群友发 logcat —— SUCCESS / errCode / 未启动一眼定位。
+        val initResult = try { bridge?.manager?.sdkInitResult } catch (_: Throwable) { null }
+        line("sdkInitResult", when (initResult) {
+            null -> "not started (SDK 未初始化)"
+            1 -> "SUCCESS ★"
+            -1 -> "init threw (UnsatisfiedLinkError / SecurityException?)"
+            -2 -> "init() returned false"
+            else -> "FAILED errCode=$initResult"
+        })
         line("base64Shim", if (Build.VERSION.SDK_INT < 26) "ACTIVE (API<26: java.util.Base64 compat)"
                 else "not needed (API>=26)")
         line("p2p5g", if (process64) "allowed (64-bit process)" else "2.4G only (32-bit process)")
