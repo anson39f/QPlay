@@ -1,3 +1,7 @@
+# QPlay 0.8.25（iCAR03 fork）— 2026-12-20
+
+- **车机广播名改为 QPlay-Car**：手机端 CarWith/Car+ 设备列表显示的「米奥特」来自注入 SDK dex 里的常量 `Device.getShortName() = "MiAutoCar"`（旧注释误以为已是 QPlayCar）。dex 补丁等长替换为 `QPlay-Car`（长度不变、偏移不动、零结构风险），兜底广播经反射读同一常量自动同步。
+
 # QPlay 0.8.24（iCAR03 fork）— 2026-12-20
 
 - **移除驾驶设置里的「显示与性能」入口**：用户实测点开是空页、返回也回不去（导航到 settingsFragment 的路径在该宿主下坏了）；完整设置从首页底部「设置」进入，该入口冗余，直接删除（入口卡片 + 导航映射）。
