@@ -1,3 +1,7 @@
+# QPlay 0.8.22（iCAR03 fork）— 2026-12-20
+
+- **CarLink 投屏逻辑 DPI 可调**：用户反馈「原版」CarLink 排布更紧凑、组件更多、效果更好——密度由我们上报的逻辑 DPI 控制（手机按它缩放 UI，报得越低越密）。新增设置 → CarLink →「投屏逻辑 DPI」：0 = 自动（车机真实密度，现行为），110..640 手动值；SDK 初始化时读取，重启生效。
+
 # QPlay 0.8.21（iCAR03 fork）— 2026-12-20
 
 - **shim 改用 NDK 真编译器生成（终局修复）**：手工拼 ELF 的路走到头——6.0+ 车机强制加载逐关暴露 e_shentsize=0、缺节头表、W+E 合并段、CFI shadow 崩溃等一串缺陷；M04（5.1）报 CheckPhdr 失败，手工 ELF 无法同时满足两个 bionic。终局方案：装 NDK r26d，用 clang 编译 `tools/atfork_shim/qatfork.c`（5 行 no-op `__register_atfork`）生成标准 ELF（arm64 5040 B / arm32 3536 B），6.0+ 强制加载实测通过。gen_atfork_shim.py 手工生成器退役。

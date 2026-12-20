@@ -3817,7 +3817,7 @@ public class IccoaManager {
             log("! 屏幕密度未取到（logical=" + logicalDpi + " physical=" + physicalDpi
                     + "）→ 按下限 120 上报，画面缩放可能与实机不符");
         }
-        int dpi = clamp(logicalDpi, 120, 640);
+        int dpi = castDpi() > 0 ? clamp(castDpi(), 110, 640) : clamp(logicalDpi, 120, 640);
         int realDpi = clamp(physicalDpi, 120, 640);
         int fps = castFps();
         int sw = Math.max(1, screenW), sh = Math.max(1, screenH);
@@ -3932,6 +3932,7 @@ public class IccoaManager {
     private static final String PREF_TRANSPORT = "transport";
     /** 投屏帧率偏好（键 {@code cast_fps}，取值 15..60）。 */
     private static final String PREF_CAST_FPS = "cast_fps";
+    private static final String PREF_CAST_DPI = "cast_dpi";
 
     /** 投屏视频编码偏好（键 {@code cast_hevc}，true=HEVC / false=H.264）。 */
     private static final String PREF_CAST_HEVC = "cast_hevc";
@@ -3965,6 +3966,17 @@ public class IccoaManager {
         // 低端车机如遇音频饥饿/带宽拥塞，降回 30 可释放解码与带宽余量。
         log("投屏帧率 = " + fps + "fps（iCAR03 默认 60，设置可调；低端车机建议 30）");
         return fps;
+    }
+
+    /** 投屏逻辑 DPI：0 = 自动（车机真实密度），否则用手动值（设置 → CarLink → 投屏 DPI）。 */
+    private int castDpi() {
+        int dpi = 0;
+        try {
+            dpi = appCtx.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE).getInt(PREF_CAST_DPI, 0);
+        } catch (Throwable t) {
+            log("! 读 cast_dpi 失败，按自动处理: " + t);
+        }
+        return dpi;
     }
 
     /**
