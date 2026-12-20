@@ -1,3 +1,19 @@
+# QPlay 0.8.21（iCAR03 fork）— 2026-12-20
+
+- **shim ELF 补成标准完整结构（真 bug 修复，6.0+ 车机逐关实测暴露）**：手工拼的 libqatfork.so 一路缺字段——e_shentsize=0、**没有节头表**（bionic 6.0+ 要求 e_shstrndx!=0 且 .dynamic 要从节头里找）、PT_LOAD 合并了 W+E（bionic 禁止）。在 6.0+ 车机上用强制加载开关逐关实测（setprop qplay_force_atfork_test 1），每次暴露下一个缺陷，最终 ELF 补齐：6 项节头表（.shstrtab/.dynsym/.dynstr/.hash/.dynamic）、PT_PHDR、R+X 段。5.1 bionic 走老加载路径（无 CFI/shstrndx/W+E 检查），此 ELF 为它而修。强制测试开关保留作诊断。
+
+# QPlay 0.8.20（iCAR03 fork）— 2026-12-20
+
+- **修 shim ELF 段对齐全违规（真 bug，不是日志问题）**：手工生成的 libqatfork.so 里 hash 表落在 0xCA（要求 4 字节对齐）、动态段落在 0xDC（要求 8 字节对齐）——bionic 加载器强制检查 p_offset ≡ p_vaddr (mod p_align)，违规直接拒载，所以 Android 5.1 上 `System.loadLibrary("qatfork")` 抛异常、initSdk 第一道门就 return（sdkInitResult 永远是 not started，之前的「加载失败」日志因过滤词没覆盖到一直没显示）。gen_atfork_shim.py 重写：所有段按对齐排布（dynsym 8/4、hash 4、text 4、dynamic 8）+ 对齐填充；加载失败原文（dlerror）落进 sdkInitResult=-3 字段随报告带出。
+
+# QPlay 0.8.19（iCAR03 fork）— 2026-12-20
+
+- **init 链路日志进 journal 区块**：M04 报告 `sdkInitResult=not started`——initSdk 从未执行到 adapter.init()，且 journal 里没有「已加载 libqatfork.so」行（含「SDK init」前缀会被抓到）——指向 `System.loadLibrary("qatfork")` 在 Android 5.1 上抛异常（手工 ELF 被 5.1 链接器拒绝）。journal 区块过滤加宽：qatfork/shim/加载失败/配置构造/getInstance/onInit/启动（ICCOA 全链路行），下轮报告直接显示 dlerror 原文。
+
+# QPlay 0.8.18（iCAR03 fork）— 2026-12-20
+
+- **设备报告页脚回显结论**：小屏翻页拍不全顶部速览块，页脚（--- end of device info --- 前）追加一行 `[结论速记] sdkInitResult=… | advertiseArmed=… | transport=…`，拍到哪都能看到结论。M04 深挖结论：SDK 协议层（纯 Java）初始化后安静死亡，init 链最后一段是 UCarConnectProxy.startConnect()（native 入口）—— libovmsink 在 Android 5.1 上静默卡死，Java 侧无回调无日志，jadx 反编译确认 Java 只可能报 10001/10002。native 卡死无法 Java 侧修复。
+
 # QPlay 0.8.17（iCAR03 fork）— 2026-12-20
 
 - **M04 init 诊断修正**：0.8.16 报告显示 `sdkInitResult: FAILED errCode=0`——但 0 是「未启动」哨兵值与错误码撞车，回调可能根本没触发（init 挂起或回调未送达），被误读成 errCode=0。修正：哨兵改 -100；SDK 日志区同时抓我们自己的 init 生命周期行（onInitFailed/onInitSuccess/尝试 SDK init）；新增 init 挂起看门狗（10 秒未回调即记日志）。反编译注入 dex 确认：SDK Java 侧只可能报 10001/10002，0 不可能来自 SDK Java——要么回调没送达，要么 init 挂起。
