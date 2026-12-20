@@ -1,6 +1,6 @@
 # QPlay 0.8.21（iCAR03 fork）— 2026-12-20
 
-- **shim ELF 补成标准完整结构（真 bug 修复，6.0+ 车机逐关实测暴露）**：手工拼的 libqatfork.so 一路缺字段——e_shentsize=0、**没有节头表**（bionic 6.0+ 要求 e_shstrndx!=0 且 .dynamic 要从节头里找）、PT_LOAD 合并了 W+E（bionic 禁止）。在 6.0+ 车机上用强制加载开关逐关实测（setprop qplay_force_atfork_test 1），每次暴露下一个缺陷，最终 ELF 补齐：6 项节头表（.shstrtab/.dynsym/.dynstr/.hash/.dynamic）、PT_PHDR、R+X 段。5.1 bionic 走老加载路径（无 CFI/shstrndx/W+E 检查），此 ELF 为它而修。强制测试开关保留作诊断。
+- **shim 改用 NDK 真编译器生成（终局修复）**：手工拼 ELF 的路走到头——6.0+ 车机强制加载逐关暴露 e_shentsize=0、缺节头表、W+E 合并段、CFI shadow 崩溃等一串缺陷；M04（5.1）报 CheckPhdr 失败，手工 ELF 无法同时满足两个 bionic。终局方案：装 NDK r26d，用 clang 编译 `tools/atfork_shim/qatfork.c`（5 行 no-op `__register_atfork`）生成标准 ELF（arm64 5040 B / arm32 3536 B），6.0+ 强制加载实测通过。gen_atfork_shim.py 手工生成器退役。
 
 # QPlay 0.8.20（iCAR03 fork）— 2026-12-20
 
