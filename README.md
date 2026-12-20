@@ -57,6 +57,10 @@ QPlay 的出发点，是让车机回到它最该扮演的角色——**一块好
 - 在真车上使用本软件导致的一切**安全与法律问题，由使用者自负**；驾驶中使用手机投屏违反道路交通安全法规，请仅在停车或副驾演示等安全场景使用。
 - CarPlay 功能由开源实现提供，**未使用 Apple MFi 认证硬件**；相关 SDK 与协议的版权归各自厂商所有。
 
+## 开源协议与衍生作品
+
+QPlay 以 **AGPL-3.0** 发布。基于本仓库的二次开发必须：保持协议、保留署名（QPlay 与上游 Headunit Revived）、向使用者提供完整源码。改名换皮、闭源分发属于违规，我们将先友善指出限期整改，逾期向 GitHub 提交 DMCA 并向应用商店投诉。完整政策见 [LICENSE-COMPLIANCE.md](LICENSE-COMPLIANCE.md)。
+
 ## 获取更新与反馈
 
 - **GitHub 主仓库**：代码、[Releases](https://github.com/deku772/QPlay/releases) 与[问题反馈](https://github.com/deku772/QPlay/issues)（应用内「问题反馈」也指向这里）。

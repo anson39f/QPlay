@@ -57,6 +57,10 @@ All four links are mutually exclusive: only one session may own USB / the radio 
 - **Any safety or legal consequences of using QPlay in a real vehicle are the user's own responsibility.** Using a phone projection while driving violates road-traffic safety law; use it only in safe scenarios such as parked cars or front-seat demos.
 - CarPlay is provided by an open-source implementation and **does not use Apple MFi-certified hardware**; SDKs and protocols remain the property of their respective vendors.
 
+## License & derivative works
+
+QPlay is released under **AGPL-3.0**. Derivatives must keep the license, keep attribution (QPlay and upstream Headunit Revived), and provide complete source code to all users. Closed-source rebrands violate the license; we will first ask for compliance, then file GitHub DMCA takedowns and app-store complaints. Full policy: [LICENSE-COMPLIANCE.md](LICENSE-COMPLIANCE.md).
+
 ## Updates & feedback
 
 - **GitHub (primary)**: source, [Releases](https://github.com/deku772/QPlay/releases) and [issues](https://github.com/deku772/QPlay/issues). The in-app feedback link points here too.
