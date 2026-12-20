@@ -1,3 +1,7 @@
+# QPlay 0.8.16（iCAR03 fork）— 2026-12-20
+
+- **设备报告尾部新增「SDK journal lines」区块**：SDK 的 init 失败这类死因行（EasyLog 前缀 UCar_/easylog_）会被普通连接行顶出尾部预览，单独 grep 一节置底展示，init 现场直接可见。M04（Android 5.1）实测 `sdkInitResult: FAILED errCode=0`——atfork shim 让原生库加载过了（libs=OK），但 SDK init 仍失败；SDK Java 侧只可能报 10001/10002，errCode=0 只能来自 native 或 dex 差异，且 init 期间 SDK 无任何日志——指向 libovmsink 在 5.1 上的早期 native 失败。这版先让 journal 里的 SDK 行浮出来，再定下一步。
+
 # QPlay 0.8.15（iCAR03 fork）— 2026-12-20
 
 - **SD 卡读卡器不再弹「要打开来处理」**：插线自动拉起的 USB 过滤器里 `class="0"` 是万能匹配（SD 卡读卡器/U 盘大多报 class 0），系统会给它们弹「要打开来处理」对话框；设置里的忽略列表拦的是 App 内部逻辑，拦不住系统对话框——「已忽略还弹框」的根因在此。移除 class 0 后读卡器不再匹配、不弹框也不拉起；AOA 配件模式手机走 VID 匹配不受影响，App 在跑时插线另有动态监听兜底，仅 App 被杀时 class-0 复合手机失去冷拉起（上车场景 App 常驻，影响很小）。

@@ -327,6 +327,18 @@ object DeviceInfoReport {
             }
         }
 
+        // SDK 自己的日志行（EasyLog 前缀 UCar_ / easylog_）：init 失败这类死因行会被
+        // 连接行顶出尾部预览 —— 单独 grep 一节放报告尾部，init 现场直接可见。
+        val sdkHits = try {
+            DiagnosticJournal.recentSnapshot().map(::formatJournalLine)
+                .filter { l -> l.contains("UCar_") || l.contains("easylog_") || l.contains("UCarProtocol") }
+                .takeLast(12)
+        } catch (t: Throwable) { emptyList() }
+        if (sdkHits.isNotEmpty()) {
+            section("SDK journal lines (init 现场)")
+            sdkHits.forEach { l -> sb.append(l).append('\n') }
+        }
+
         sb.append('\n').append("--- end of device info ---\n")
         return sb.toString()
     }
