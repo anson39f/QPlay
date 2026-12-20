@@ -1,3 +1,7 @@
+# QPlay 0.8.17（iCAR03 fork）— 2026-12-20
+
+- **M04 init 诊断修正**：0.8.16 报告显示 `sdkInitResult: FAILED errCode=0`——但 0 是「未启动」哨兵值与错误码撞车，回调可能根本没触发（init 挂起或回调未送达），被误读成 errCode=0。修正：哨兵改 -100；SDK 日志区同时抓我们自己的 init 生命周期行（onInitFailed/onInitSuccess/尝试 SDK init）；新增 init 挂起看门狗（10 秒未回调即记日志）。反编译注入 dex 确认：SDK Java 侧只可能报 10001/10002，0 不可能来自 SDK Java——要么回调没送达，要么 init 挂起。
+
 # QPlay 0.8.16（iCAR03 fork）— 2026-12-20
 
 - **设备报告尾部新增「SDK journal lines」区块**：SDK 的 init 失败这类死因行（EasyLog 前缀 UCar_/easylog_）会被普通连接行顶出尾部预览，单独 grep 一节置底展示，init 现场直接可见。M04（Android 5.1）实测 `sdkInitResult: FAILED errCode=0`——atfork shim 让原生库加载过了（libs=OK），但 SDK init 仍失败；SDK Java 侧只可能报 10001/10002，errCode=0 只能来自 native 或 dex 差异，且 init 期间 SDK 无任何日志——指向 libovmsink 在 5.1 上的早期 native 失败。这版先让 journal 里的 SDK 行浮出来，再定下一步。

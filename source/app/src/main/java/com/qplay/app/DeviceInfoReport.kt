@@ -96,9 +96,8 @@ object DeviceInfoReport {
             com.andrerinas.openheadunit.App.provide(app).icocaBridge
         } catch (t: Throwable) { null }
         val initResult = try { bridge?.manager?.sdkInitResult } catch (_: Throwable) { null }
-        section("Quick verdict — 拍照看这里")
         line("sdkInitResult", when (initResult) {
-            null -> "not started (SDK 未初始化)"
+            null, -100 -> "not started (SDK 未初始化)"
             1 -> "SUCCESS ★"
             -1 -> "init threw (UnsatisfiedLinkError / SecurityException?)"
             -2 -> "init() returned false"
@@ -329,9 +328,12 @@ object DeviceInfoReport {
 
         // SDK 自己的日志行（EasyLog 前缀 UCar_ / easylog_）：init 失败这类死因行会被
         // 连接行顶出尾部预览 —— 单独 grep 一节放报告尾部，init 现场直接可见。
+        // SDK 自己的日志行（EasyLog 前缀 UCar_ / easylog_）+ 我们自己的 init 生命周期行
+        // （onInitFailed / onInitSuccess / 尝试 SDK init）：init 现场直接可见，不被连接行顶掉。
         val sdkHits = try {
             DiagnosticJournal.recentSnapshot().map(::formatJournalLine)
-                .filter { l -> l.contains("UCar_") || l.contains("easylog_") || l.contains("UCarProtocol") }
+                .filter { l -> l.contains("UCar_") || l.contains("easylog_") || l.contains("UCarProtocol")
+                        || l.contains("onInitFailed") || l.contains("onInitSuccess") || l.contains("SDK init") }
                 .takeLast(12)
         } catch (t: Throwable) { emptyList() }
         if (sdkHits.isNotEmpty()) {

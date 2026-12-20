@@ -163,8 +163,8 @@ public class IccoaManager {
     private volatile boolean sdkInitialized = false;
     private volatile boolean sdkReady = false;
 
-    /** SDK init 结果（设备信息页诊断用）：0 = 未启动，1 = 成功，其他 = onInitFailed 的错误码，-1 = init 抛异常。 */
-    private volatile int sdkInitResult = 0;
+    /** SDK init 结果（设备信息页诊断用）：-100 = 未启动，1 = 成功，其他 = onInitFailed 的错误码，-1 = init 抛异常。 */
+    private volatile int sdkInitResult = -100;
 
     /** 供设备信息页读取 [sdkInitResult]。 */
     public int getSdkInitResult() { return sdkInitResult; }
@@ -2432,7 +2432,15 @@ public class IccoaManager {
             sdkInitResult = -2;
             log("✗ init() 返回 false —— 任务未提交");
             startFallbackRescue("SDK init 未提交任务");
+            return;
         }
+        // init 挂起看门狗（0.8.17）：10 秒既没成功也没失败 = init 挂起（native 卡死 /
+        // 回调接口不匹配），日志直接区分「失败」与「挂起」，设备报告据此分诊。
+        main.postDelayed(() -> {
+            if (sdkInitResult == -100) {
+                log("⚠ SDK init 10 秒未回调（挂起？native 卡死或回调未送达）");
+            }
+        }, 10_000L);
     }
 
     /**
