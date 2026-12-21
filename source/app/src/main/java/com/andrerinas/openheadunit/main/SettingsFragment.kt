@@ -602,32 +602,6 @@ class SettingsFragment : Fragment() {
             onClick = { showConnectionModeDialog() }
         ))
 
-        // 车型选择（设备 profile）：按机型适配默认参数；自动匹配不到的机型可手动指定。
-        items.add(SettingItem.SettingEntry(
-            stableId = "deviceProfile",
-            nameResId = R.string.device_profile,
-            value = com.qplay.app.DeviceProfiles.currentLabel(requireContext()),
-            onClick = { _ ->
-                val ctx = requireContext()
-                val ids = mutableListOf(com.qplay.app.DeviceProfiles.AUTO)
-                val labels = mutableListOf("自动检测")
-                com.qplay.app.DeviceProfiles.ALL.forEach { p ->
-                    ids.add(p.id)
-                    labels.add(p.displayName)
-                }
-                val currentIndex = ids.indexOf(com.qplay.app.DeviceProfiles.selectedId(ctx)).coerceAtLeast(0)
-                MaterialAlertDialogBuilder(ctx, R.style.DarkAlertDialog)
-                    .setTitle(R.string.device_profile)
-                    .setSingleChoiceItems(labels.toTypedArray(), currentIndex) { dialog, which ->
-                        com.qplay.app.DeviceProfiles.setSelected(ctx, ids[which])
-                        Toast.makeText(ctx, "已选择车型：${labels[which]}（下次连接/重启生效）", Toast.LENGTH_LONG).show()
-                        dialog.dismiss()
-                        updateSettingsList()
-                    }
-                    .show()
-            }
-        ))
-
         // Language Selector
         val availableLocales = LocaleHelper.getAvailableLocales(requireContext())
         val currentLocale = LocaleHelper.stringToLocale(pendingAppLanguage ?: "")

@@ -3862,9 +3862,15 @@ public class IccoaManager {
             log("! 屏幕密度未取到（logical=" + logicalDpi + " physical=" + physicalDpi
                     + "）→ 按下限 120 上报，画面缩放可能与实机不符");
         }
-        int dpi = castDpi() > 0 ? clamp(castDpi(), 110, 640) : clamp(logicalDpi, 120, 640);
+        int manualDpi = castDpi();
+        int dpi = manualDpi > 0 ? clamp(manualDpi, 110, 640) : clamp(logicalDpi, 120, 640);
         initDpi = dpi;   // 记录 init 时真正上报的 DPI，dpiStale() 据此判断用户改没改
-        int realDpi = clamp(physicalDpi, 120, 640);
+        // 手动档时 realDpi 也跟随用户值：SDK 的 ShareLink screenInfo（W_H_dpi，UCarAdapter.startConnect
+        // 取 getRealDpi）和 GetUCarConfigResponse.realDpi 都来自它，手机端按它定 UI 密度；只改 dpi
+        // 不改 realDpi 时密度仍是物理值（如 K20 Pro 404）→ 手改 DPI 看起来无效。
+        int realDpi = manualDpi > 0 ? clamp(manualDpi, 120, 640) : clamp(physicalDpi, 120, 640);
+        log("DPI：dpi=" + dpi + " realDpi=" + realDpi + "（" + (manualDpi > 0 ? "手动 " + manualDpi : "自动")
+                + "；logical=" + logicalDpi + " physical=" + physicalDpi + "）");
         int fps = castFps();
         int sw = Math.max(1, screenW), sh = Math.max(1, screenH);
         int vw = Math.max(1, videoW), vh = Math.max(1, videoH);
