@@ -1674,9 +1674,10 @@ class HomeFragment : Fragment() {
     private fun updateIpAddress() {
         val root = view ?: return
         val ip = com.andrerinas.openheadunit.utils.NetworkAddresses.stationIpv4(requireContext())
+        val port = com.qplay.app.AdbPort.resolve()
         root.findViewById<TextView>(R.id.home_ip_address)?.text =
             if (ip.isNullOrBlank()) getString(R.string.home_ip_unavailable)
-            else getString(R.string.home_ip_address, ip)
+            else getString(R.string.home_ip_address, ip, port)
     }
 
     override fun onViewCreated(view: View, state: Bundle?) {

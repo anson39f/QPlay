@@ -116,6 +116,11 @@ object DeviceInfoReport {
         line("package", app.packageName)
         line("buildType", if (com.andrerinas.openheadunit.BuildConfig.DEBUG) "debug" else "release")
         line("profile", DeviceProfiles.currentLabel(app))
+        line(
+            "adbPort",
+            AdbPort.resolve().toString() +
+                if (AdbPort.isWirelessDebugging()) "（无线调试动态端口，读不到，仅默认 5555）" else ""
+        )
 
         section("System")
         line("android", "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
