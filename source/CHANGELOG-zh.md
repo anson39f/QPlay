@@ -1,3 +1,7 @@
+# QPlay 0.9.1（iCAR03 fork）— 2026-12-21
+
+- **修复部分车机 CarLink init 失败（ccd 证书路径）**：`setCcdFilePath("ccd.data")` 是相对路径，SDK 用 `new File(相对进程CWD)` 判断，老车机（如 Freescale i.MX）CWD 不固定判「ccd file path is invalid」→ init adapter failed。改为启动时把 assets/ccd.data 提取到 filesDir 并传绝对路径，确定可读；兜底广播反射读证书同用绝对路径。
+
 # QPlay 0.9（iCAR03 fork）— 2026-12-20
 
 自 0.8.22 以来的全部改动汇总：

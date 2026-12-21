@@ -3903,7 +3903,7 @@ public class IccoaManager {
                 .setSupportStereoRecord(false)
                 .setSupportLowLatencyDecodingMode(true)   // iCAR03(SA8155P): 声明支持低延迟解码，手机端编码通路不再按"低能车机"限码率
                 .setSupportPOINav(false)
-                .setCcdFilePath("ccd.data")
+                .setCcdFilePath(ensureCcdFile(appCtx))
                 .setSupportedWorkModes(workMode);
         String apSsid = ApReusePrefs.ssid(appCtx);
         String apPwd = ApReusePrefs.password(appCtx);
@@ -3991,6 +3991,30 @@ public class IccoaManager {
             log("! 读 cast_dpi 失败，按自动处理: " + t);
         }
         return dpi;
+    }
+
+    /**
+     * 把 assets/ccd.data 提取到 filesDir 并返回绝对路径。
+     * SDK 的 CarVerifier 对相对路径用 new File(相对进程CWD) 判断，老车机 CWD 不固定会判
+     * 「ccd file path is invalid」进而 init 失败；传绝对路径走 getReaderByFilePath，确定可读。
+     */
+    public static String ensureCcdFile(Context ctx) {
+        java.io.File out = new java.io.File(ctx.getFilesDir(), "ccd.data");
+        try {
+            if (!out.exists() || out.length() == 0) {
+                java.io.InputStream in = ctx.getAssets().open("ccd.data");
+                java.io.FileOutputStream fos = new java.io.FileOutputStream(out);
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = in.read(buf)) > 0) fos.write(buf, 0, n);
+                fos.close();
+                in.close();
+            }
+        } catch (Throwable t) {
+            // 提取失败退回相对路径（SDK 会回退 assets），不阻断 init。
+            return "ccd.data";
+        }
+        return out.getAbsolutePath();
     }
 
     /**

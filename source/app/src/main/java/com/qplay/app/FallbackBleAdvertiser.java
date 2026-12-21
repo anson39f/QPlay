@@ -405,7 +405,7 @@ final class FallbackBleAdvertiser {
         Class<?> verifierCls = Class.forName("com.share.connect.utils.CarVerifier");
         Object verifier = verifierCls
                 .getConstructor(Context.class, String.class)
-                .newInstance(ctx, CCD_FILE);
+                .newInstance(ctx, IccoaManager.ensureCcdFile(ctx));
         Object device = verifierCls.getMethod("getDevice").invoke(verifier);
         if (device != null) return device;
         Class<?> deviceCls = Class.forName("com.share.connect.Device");
