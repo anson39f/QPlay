@@ -580,6 +580,10 @@ fun patchSdkDex(bytes: ByteArray): ByteArray {
     // 表现为 2~3 秒静音）。定点把窗口常量 2000ms 改成 500ms，配合 app 侧 600ms 的快速
     // 补闩，恢复压到 1 秒内。
     patchAudioLossIgnoreWindow(out)
+    // #2 Unisoc SC9863A（Android 10）「重新打开车机」：UCarAdapter init 等 ShareLink 绑定
+    // 写死 3000ms，慢芯片 bindService→连接回调 ~3.15s 刚好超时 → init 判失败、服务才连上，
+    // SDK 未就绪 + 兜底广播序列号不一致 → 手机当成两个会话。放宽到 10000ms。
+    patchShareLinkInitTimeout(out)
     // 0.8.9 实测发现快速补闩会点燃与微车流的焦点拉锯战（LOSS→GAIN→再 LOSS 每 0.4~3 秒
     // 一轮，音乐一卡一卡）。终极解法：音乐流彻底不依赖焦点——丢焦点时不再清 mHasFocus
     //（写入门禁保持放行）、不再暂停本地播放器。拉锯战即使发生也完全无感；SDK 误以为
@@ -1254,6 +1258,70 @@ fun patchAudioLossIgnoreWindow(out: ByteArray) {
         out[site + 3] = 0x01
     }
     logger.lifecycle(">>> SDK dex: AudioPlayerMgr 丢帧窗口 2000ms -> 500ms (${sites.size} 处 const/16)（OPPO 分支 10000ms 不变）")
+}
+
+/**
+ * ShareLink 绑定超时放宽（#2 Unisoc SC9863A / Android 10「重新打开车机」）。
+ *
+ * UCarAdapter 的 init lambda 在 initConnectProxy() 发起 ShareLinkService 绑定后，用
+ * mShareLinkLatch.await(3000ms) 等 onShareLinkServiceConnected。低端慢芯片 bindService→
+ * 连接回调实测 ~3.15s，刚好踩过写死的 3 秒窗口：init 判 ERROR_INIT_FAILED，服务却在
+ * ~140ms 后才连上 → SDK 未真正就绪、兜底广播序列号与 SDK 不一致，手机当成两个会话，
+ * 一直「重新打开车机」。定点把 const-wide/16 vAA, #3000（16 xx B8 0B）改成 #10000
+ * （16 xx 10 27）。10000 仍在 16 位有符号范围，指令长度/寄存器不变 → 零偏移变化。
+ * 定位按 class/name 查表 + 方法体内字面量全模式，SDK 换版本直接报错。
+ */
+fun patchShareLinkInitTimeout(out: ByteArray) {
+    val strOff = dexU32(out, 0x3C).toInt()
+    val strSize = dexU32(out, 0x38).toInt()
+    val typeOff = dexU32(out, 0x44).toInt()
+    val typeSize = dexU32(out, 0x40).toInt()
+    val methOff = dexU32(out, 0x5C).toInt()
+    val methSize = dexU32(out, 0x58).toInt()
+    fun strIdx(s: String): Int {
+        for (i in 0 until strSize) if (dexString(out, strOff, i) == s) return i
+        return -1
+    }
+    val adapterDesc = strIdx("Lcom/ucar/vehiclesdk/UCarAdapter;")
+    val initName = strIdx("lambda\$init\$23\$UCarAdapter")
+    require(adapterDesc >= 0 && initName >= 0) {
+        "SDK dex 缺少 UCarAdapter init lambda 补丁所需字符串（SDK 版本变了？）"
+    }
+    fun typeIdx(desc: Int): Int {
+        for (i in 0 until typeSize) if (dexU32(out, typeOff + 4 * i).toInt() == desc) return i
+        return -1
+    }
+    val adapterType = typeIdx(adapterDesc)
+    require(adapterType >= 0) { "SDK dex 缺少 UCarAdapter type_id" }
+    val hits = mutableListOf<Int>()
+    for (i in 0 until methSize) {
+        val o = methOff + 8 * i
+        if (dexU16(out, o) == adapterType && dexU32(out, o + 4).toInt() == initName) hits += i
+    }
+    require(hits.size == 1) {
+        "SDK dex UCarAdapter init lambda method_id 命中 ${hits.size} 个（SDK 版本变了？）"
+    }
+    val codeOff = dexFindCodeOff(out, adapterType, hits[0])
+    require(codeOff > 0) { "SDK dex 未找到 UCarAdapter init lambda 的 code_off" }
+    // const-wide/16 vAA, #3000：16 xx B8 0B（21s 格式：opcode + 寄存器 + 16 位字面量）。
+    val insnsOff = codeOff + 16
+    val insnsEnd = insnsOff + dexU32(out, codeOff + 12).toInt() * 2
+    val sites = mutableListOf<Int>()
+    var i = insnsOff
+    while (i + 4 <= insnsEnd) {
+        if ((out[i].toInt() and 0xFF) == 0x16 &&
+            (out[i + 2].toInt() and 0xFF) == 0xB8 && (out[i + 3].toInt() and 0xFF) == 0x0B) {
+            sites += i
+        }
+        i++
+    }
+    require(sites.size == 1) {
+        "SDK dex init lambda 内 const-wide/16 3000 命中 ${sites.size} 个（应为 1，SDK 版本变了？）"
+    }
+    val site = sites[0]
+    out[site + 2] = 0x10.toByte()   // 10000 = 0x2710
+    out[site + 3] = 0x27
+    logger.lifecycle(">>> SDK dex: UCarAdapter ShareLink init 超时 3000ms -> 10000ms (site=0x${site.toString(16)})")
 }
 
 /**
