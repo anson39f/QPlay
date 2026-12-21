@@ -1,3 +1,7 @@
+# QPlay 0.8.26（iCAR03 fork）— 2026-12-20
+
+- **改 DPI 后重连即生效（不用重启应用）**：DPI 在 SDK init 时灌进 UCarConfig，重连走的「SDK 已初始化 → 只重播」快路径不会重 init，所以之前改了没感觉。现在 dpiStale() 纳入重协商判定：DPI 变了 → 重连时拆 SDK 完整重 init，新 DPI 当场生效；选档后 Toast 提示「断开重连后生效」。自动档与 init 值按有效 DPI 对比，不会误触发。
+
 # QPlay 0.8.25（iCAR03 fork）— 2026-12-20
 
 - **车机广播名改为 QPlay-Car**：手机端 CarWith/Car+ 设备列表显示的「米奥特」来自注入 SDK dex 里的常量 `Device.getShortName() = "MiAutoCar"`（旧注释误以为已是 QPlayCar）。dex 补丁等长替换为 `QPlay-Car`（长度不变、偏移不动、零结构风险），兜底广播经反射读同一常量自动同步。

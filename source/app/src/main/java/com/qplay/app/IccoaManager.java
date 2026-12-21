@@ -1463,6 +1463,9 @@ public class IccoaManager {
     // 只是拿旧 config 重播（SYSTEM 档转过屏幕再连、却还是老方向，根因就在这里）。
     private volatile int initCanvasW = 0, initCanvasH = 0;
 
+    /** init 时真正灌进 UCarConfig 的逻辑 DPI（0 = 自动）；变化即视为配置过期需重 init。 */
+    private volatile int initDpi = 0;
+
     // 手机推流的真实视频尺寸（onAppStateChanged 带来的 mCurrentSourceWidth/Height）。
     // 投影页据此把自身横竖对齐到视频，避免「横屏画面被塞进竖屏 Surface」（2026-12-05）。
     private volatile int lastVideoW = 0, lastVideoH = 0;
@@ -1541,7 +1544,15 @@ public class IccoaManager {
      * 把两个字段递过去。横竖互换、分辨率变化（换屏 / 改显示大小）都算「不一致」。
      */
     private boolean canvasStale() {
-        return ScreenSizePolicy.needsRenegotiation(screenW, screenH, initCanvasW, initCanvasH);
+        return ScreenSizePolicy.needsRenegotiation(screenW, screenH, initCanvasW, initCanvasH)
+                || dpiStale();
+    }
+
+    /** 用户改过投屏 DPI（init 时灌进 UCarConfig 的有效值变了）→ 重连要完整重 init 才生效。 */
+    private boolean dpiStale() {
+        int now = castDpi() > 0 ? clamp(castDpi(), 110, 640)
+                : clamp(DeviceDisplay.logicalDpi(appCtx), 120, 640);
+        return now != initDpi;
     }
 
     /**
@@ -1561,8 +1572,10 @@ public class IccoaManager {
             log("兑现挂起的方向重init（用户当时选了「保持当前连接」）");
         }
         if (!pending && !canvasStale()) return false;
-        log("协商画布需重谈（init 时 " + initCanvasW + "x" + initCanvasH
-                + " → 现在 " + screenW + "x" + screenH + "）→ 拆 SDK 重新 init（" + reason + "）");
+        log("协商配置需重谈（画布 init 时 " + initCanvasW + "x" + initCanvasH
+                + " → 现在 " + screenW + "x" + screenH
+                + (dpiStale() ? "；DPI init 时 " + initDpi + " → 现在 " + castDpi() : "")
+                + "）→ 拆 SDK 重新 init（" + reason + "）");
         deinitAdapter(reason);
         beginFreshLink();
         return true;
@@ -3818,6 +3831,7 @@ public class IccoaManager {
                     + "）→ 按下限 120 上报，画面缩放可能与实机不符");
         }
         int dpi = castDpi() > 0 ? clamp(castDpi(), 110, 640) : clamp(logicalDpi, 120, 640);
+        initDpi = dpi;   // 记录 init 时真正上报的 DPI，dpiStale() 据此判断用户改没改
         int realDpi = clamp(physicalDpi, 120, 640);
         int fps = castFps();
         int sw = Math.max(1, screenW), sh = Math.max(1, screenH);

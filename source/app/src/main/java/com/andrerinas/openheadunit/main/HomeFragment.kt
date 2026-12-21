@@ -1759,6 +1759,13 @@ class HomeFragment : Fragment() {
                         app.settings.castDpi = v
                         AppLog.i("Home: 投屏 DPI → ${if (v == 0) "自动" else v.toString()}（下次连接生效）")
                         refreshDpiLabel()
+                        // DPI 在 SDK init 时灌进 UCarConfig：改动会触发重连时的完整重 init，
+                        // 提示用户重连即可生效（不用重启应用）。
+                        Toast.makeText(
+                            requireContext(),
+                            "已保存，断开重连后生效",
+                            Toast.LENGTH_LONG
+                        ).show()
                         dialog.dismiss()
                     }
                     .show()
