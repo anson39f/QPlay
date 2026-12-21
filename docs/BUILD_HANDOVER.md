@@ -39,16 +39,16 @@
 
 ### 2.1 服务器编译（一键盘）
 
-仓库内置脚本：`tools/build/server-build.bat`（release）、`tools/build/server-build-debug.bat`（debug）、`tools/build/build-server.ps1`（本地一键：bundle → scp → ssh → 可选拉回产物）。
+仓库内置脚本：`tools/server-build/server-build.bat`（release）、`tools/server-build/server-build-debug.bat`（debug）、`tools/server-build/build-server.ps1`（本地一键：bundle → scp → ssh → 可选拉回产物）。
 
 ```powershell
 # 一键（debug）：提交后执行；会打 bundle、上传、在服务器构建、可选拉回 APK
-powershell -ExecutionPolicy Bypass -File tools\build\build-server.ps1 -Debug -Pull
+powershell -ExecutionPolicy Bypass -File tools\server-build\build-server.ps1 -Debug -Pull
 
 # 手动等价步骤：
 git bundle create .temp\qplay.bundle master
 scp .temp\qplay.bundle 13594@192.168.5.2:D:/qplay-build/qplay.bundle
-scp tools\build\server-build.bat tools\build\server-build-debug.bat 13594@192.168.5.2:D:/qplay-build/
+scp tools\server-build\server-build.bat tools\server-build\server-build-debug.bat 13594@192.168.5.2:D:/qplay-build/
 ssh 13594@192.168.5.2 "cmd /c D:\qplay-build\server-build-debug.bat"    # 或 server-build.bat（release）
 ```
 
