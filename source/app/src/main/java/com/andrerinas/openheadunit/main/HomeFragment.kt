@@ -35,6 +35,7 @@ import com.andrerinas.openheadunit.carplay.CarPlayRuntime
 import com.andrerinas.openheadunit.connection.IcocaBridge
 import com.andrerinas.openheadunit.icoca.IcocaProjectionActivity
 import com.andrerinas.openheadunit.utils.AppLog
+import com.andrerinas.openheadunit.utils.LogExporter
 import com.andrerinas.openheadunit.utils.OwnScreenStart
 import com.andrerinas.openheadunit.utils.ProjectionMode
 import com.andrerinas.openheadunit.utils.ScreenOrientationLock
@@ -151,6 +152,48 @@ class HomeFragment : Fragment() {
         } else {
             aoaResidueLogged = false
         }
+    }
+
+    /**
+     * debug 全量日志包专用（正式包 BuildConfig.DEBUG=false，整段不执行）：
+     * 1. 强制日志来源=LOGCAT、级别=VERBOSE，开局即启动全量 logcat 采集（所有 tag，含蓝牙栈/P2P/异常消息）；
+     * 2. LogExporter.unlimitedRestarts=true，扛住某些 ROM 反复杀 logcat（exit=1）；
+     * 3. 首页置顶一个「导出全量日志」按钮：停采集→落盘→恢复采集→分享，群友无 adb 也能一键发日志。
+     * 日志默认落在 Android/data/com.qplay.app/files（文件管理器可达）。
+     */
+    private fun setupDebugFullLog(view: View) {
+        val ctx = requireContext().applicationContext
+        app.settings.logSource = Settings.LogSource.LOGCAT
+        app.settings.exporterLogLevel = LogExporter.LogLevel.VERBOSE
+        app.settings.exporterCaptureEnabled = true
+        LogExporter.unlimitedRestarts = true
+        if (!LogExporter.isCapturing) {
+            LogExporter.startCapture(ctx, LogExporter.LogLevel.VERBOSE)
+        }
+        val root = view.findViewById<LinearLayout>(R.id.home_root) ?: return
+        val btn = Button(requireContext()).apply {
+            text = "导出全量日志（debug）"
+            isAllCaps = false
+            setOnClickListener {
+                val c = requireContext()
+                LogExporter.stopCapture()
+                val f = LogExporter.saveLogToPublicFile(c.applicationContext, LogExporter.LogLevel.VERBOSE)
+                LogExporter.startCapture(c.applicationContext, LogExporter.LogLevel.VERBOSE)
+                if (f != null) {
+                    Toast.makeText(c, "日志已导出：${f.absolutePath}", Toast.LENGTH_LONG).show()
+                    LogExporter.shareLogFile(c, f)
+                } else {
+                    Toast.makeText(c, "导出失败：暂无日志，请先复现问题", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        root.addView(
+            btn, 0,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
     }
 
     // ------------------------------------------------------------------
@@ -1571,6 +1614,8 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, state: Bundle?) {
         applyResponsiveLayout(view)
+        // debug 全量日志包：开局即全量 logcat 采集 + 首页一键导出（正式包不执行）。
+        if (com.andrerinas.openheadunit.BuildConfig.DEBUG) setupDebugFullLog(view)
         updateIpAddress()
         // 首页左上角：品牌名后直接跟版本号（0.2.9.6 用户要求，便于一眼确认装的是哪版）。
         view.findViewById<TextView>(R.id.version_label)?.text =
