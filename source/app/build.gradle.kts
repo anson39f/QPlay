@@ -1282,46 +1282,54 @@ fun patchShareLinkInitTimeout(out: ByteArray) {
         for (i in 0 until strSize) if (dexString(out, strOff, i) == s) return i
         return -1
     }
-    val adapterDesc = strIdx("Lcom/ucar/vehiclesdk/UCarAdapter;")
-    val initName = strIdx("lambda\$init\$23\$UCarAdapter")
-    require(adapterDesc >= 0 && initName >= 0) {
-        "SDK dex 缺少 UCarAdapter init lambda 补丁所需字符串（SDK 版本变了？）"
+    val latchDesc = strIdx("Ljava/util/concurrent/CountDownLatch;")
+    val awaitName = strIdx("await")
+    require(latchDesc >= 0 && awaitName >= 0) {
+        "SDK dex 缺少 CountDownLatch.await 补丁所需字符串（SDK 版本变了？）"
     }
     fun typeIdx(desc: Int): Int {
         for (i in 0 until typeSize) if (dexU32(out, typeOff + 4 * i).toInt() == desc) return i
         return -1
     }
-    val adapterType = typeIdx(adapterDesc)
-    require(adapterType >= 0) { "SDK dex 缺少 UCarAdapter type_id" }
-    val hits = mutableListOf<Int>()
+    val latchType = typeIdx(latchDesc)
+    require(latchType >= 0) { "SDK dex 缺少 CountDownLatch type_id" }
+    // await 有两个重载（await()V / await(J,TimeUnit)Z），都收进来；目标调用点回溯到 3000 的那个唯一。
+    val awaitIds = mutableListOf<Int>()
     for (i in 0 until methSize) {
         val o = methOff + 8 * i
-        if (dexU16(out, o) == adapterType && dexU32(out, o + 4).toInt() == initName) hits += i
+        if (dexU16(out, o) == latchType && dexU32(out, o + 4).toInt() == awaitName) awaitIds += i
     }
-    require(hits.size == 1) {
-        "SDK dex UCarAdapter init lambda method_id 命中 ${hits.size} 个（SDK 版本变了？）"
-    }
-    val codeOff = dexFindCodeOff(out, adapterType, hits[0])
-    require(codeOff > 0) { "SDK dex 未找到 UCarAdapter init lambda 的 code_off" }
-    // const-wide/16 vAA, #3000：16 xx B8 0B（21s 格式：opcode + 寄存器 + 16 位字面量）。
-    val insnsOff = codeOff + 16
-    val insnsEnd = insnsOff + dexU32(out, codeOff + 12).toInt() * 2
+    require(awaitIds.isNotEmpty()) { "SDK dex 未找到 CountDownLatch.await method_id" }
+    // 全 dex 扫 invoke-virtual {..}, await：6e xx <lo> <hi> xx xx；回溯前 12 字节找
+    // const-wide/16 vAA, #3000（16 xx B8 0B）。init lambda 的 await(3000ms) 是唯一命中。
     val sites = mutableListOf<Int>()
-    var i = insnsOff
-    while (i + 4 <= insnsEnd) {
-        if ((out[i].toInt() and 0xFF) == 0x16 &&
-            (out[i + 2].toInt() and 0xFF) == 0xB8 && (out[i + 3].toInt() and 0xFF) == 0x0B) {
-            sites += i
+    for (aid in awaitIds) {
+        val lo = aid and 0xFF
+        val hi = (aid ushr 8) and 0xFF
+        var i = 0
+        while (i + 6 <= out.size) {
+            if ((out[i].toInt() and 0xFF) == 0x6E &&
+                (out[i + 2].toInt() and 0xFF) == lo && (out[i + 3].toInt() and 0xFF) == hi) {
+                val from = maxOf(0, i - 12)
+                var j = from
+                while (j + 4 <= i) {
+                    if ((out[j].toInt() and 0xFF) == 0x16 &&
+                        (out[j + 2].toInt() and 0xFF) == 0xB8 && (out[j + 3].toInt() and 0xFF) == 0x0B) {
+                        sites += j
+                    }
+                    j++
+                }
+            }
+            i++
         }
-        i++
     }
     require(sites.size == 1) {
-        "SDK dex init lambda 内 const-wide/16 3000 命中 ${sites.size} 个（应为 1，SDK 版本变了？）"
+        "SDK dex await(3000ms) 调用点命中 ${sites.size} 个（应为 1，SDK 版本变了？）"
     }
     val site = sites[0]
     out[site + 2] = 0x10.toByte()   // 10000 = 0x2710
     out[site + 3] = 0x27
-    logger.lifecycle(">>> SDK dex: UCarAdapter ShareLink init 超时 3000ms -> 10000ms (site=0x${site.toString(16)})")
+    logger.lifecycle(">>> SDK dex: UCarAdapter ShareLink init 超时 3000ms -> 10000ms (const-wide/16 site=0x${site.toString(16)})")
 }
 
 /**
