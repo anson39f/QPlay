@@ -162,6 +162,27 @@ class HomeFragment : Fragment() {
      * 3. 首页置顶一个「导出全量日志」按钮：停采集→落盘→恢复采集→分享，群友无 adb 也能一键发日志。
      * 日志默认落在 Android/data/com.qplay.app/files（文件管理器可达）。
      */
+    /** 首页底部提示：可在设置页选择车型（设备 profile）。仅追加一次（tag 去重）。 */
+    private fun addProfileHint(view: View) {
+        val root = view.findViewById<LinearLayout>(R.id.home_root) ?: return
+        if (root.findViewWithTag<View>("profile_hint") != null) return
+        val tv = TextView(requireContext()).apply {
+            tag = "profile_hint"
+            text = getString(R.string.home_profile_hint)
+            setTextColor(ContextCompat.getColor(requireContext(), R.color.da_muted))
+            textSize = 13f
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, dp(16), 0, dp(8))
+        }
+        root.addView(
+            tv,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+    }
+
     private fun setupDebugFullLog(view: View) {
         val ctx = requireContext().applicationContext
         app.settings.logSource = Settings.LogSource.LOGCAT
@@ -1615,6 +1636,7 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, state: Bundle?) {
         applyResponsiveLayout(view)
+        addProfileHint(view)
         // debug 全量日志包：开局即全量 logcat 采集 + 首页一键导出（正式包不执行）。
         if (com.andrerinas.openheadunit.BuildConfig.DEBUG) setupDebugFullLog(view)
         updateIpAddress()
