@@ -21,6 +21,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
@@ -471,13 +472,13 @@ class HomeFragment : Fragment() {
         val selected = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.da_background))
         val normal = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.da_text))
         view?.findViewById<Button>(R.id.mode_hicar)?.let { button ->
-            button.backgroundTintList = if (on) accent else surface
+            ViewCompat.setBackgroundTintList(button, if (on) accent else surface)
             button.setTextColor(if (on) selected else normal)
         }
         if (on) {
             listOf(R.id.mode_carlink, R.id.mode_carlife, R.id.mode_carplay).forEach { id ->
                 view?.findViewById<Button>(id)?.let {
-                    it.backgroundTintList = surface
+                    ViewCompat.setBackgroundTintList(it, surface)
                     it.setTextColor(normal)
                 }
             }
@@ -1555,7 +1556,7 @@ class HomeFragment : Fragment() {
         ).forEach { (id, m) ->
             view?.findViewById<Button>(id)?.let { button ->
                 val on = m == mode
-                button.backgroundTintList = if (on) accent else surface
+                ViewCompat.setBackgroundTintList(button, if (on) accent else surface)
                 button.setTextColor(if (on) selected else normal)
             }
         }
