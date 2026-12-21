@@ -163,6 +163,73 @@ jobs:
             gh release upload "$TAG" "$f" --clobber --repo "${GITHUB_REPOSITORY}"
           done
 
+      # Gitee 没有 Actions：GitHub Release 建好/挂好附件后，用 GITEE_TOKEN 自动在
+      # Gitee 建同名 Release 并挂同一批 QPlay-*.apk + .sha256，省掉手动补挂。
+      # 需在仓库 Secrets 里配置 GITEE_TOKEN（未配则只告警跳过，不影响 GitHub 发布）。
+      # 注意：Gitee attach_files 的表单字段名是 file（不是 files/files[]）。
+      - name: Mirror release to Gitee
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          if [ -z "$GITEE_TOKEN" ]; then
+            echo "::warning::GITEE_TOKEN secret is not set; skipping Gitee mirror"
+            exit 0
+          fi
+          python3 - <<'PY'
+          import glob, json, os, subprocess, urllib.parse, urllib.request
+
+          token = os.environ['GITEE_TOKEN']
+          tag = os.environ['TAG']
+          ver = tag[1:] if tag.startswith('v') else tag
+          api = 'https://gitee.com/api/v5/repos/deku772/QPlay'
+
+          def get(path):
+              sep = '&' if '?' in path else '?'
+              with urllib.request.urlopen(f"{api}{path}{sep}access_token={token}", timeout=30) as r:
+                  return json.loads(r.read().decode())
+
+          with open('release-notes.md', encoding='utf-8') as f:
+              notes = f.read().strip()
+
+          rels = get('/releases?per_page=100')
+          rel = next((x for x in rels if x.get('tag_name') == tag), None)
+          if rel is None:
+              data = urllib.parse.urlencode({
+                  'access_token': token,
+                  'tag_name': tag,
+                  'name': f'QPlay {ver}',
+                  'body': notes,
+                  'prerelease': 'false',
+                  'target_commitish': os.environ.get('GITHUB_SHA', 'master'),
+              }).encode()
+              req = urllib.request.Request(f'{api}/releases', data=data, method='POST')
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  rel = json.loads(r.read().decode())
+              print(f"Created Gitee release id={rel['id']} tag={tag}")
+          else:
+              print(f"Gitee release exists id={rel['id']}")
+
+          rid = rel['id']
+          existing = {a.get('name') for a in (rel.get('assets') or [])}
+          files = sorted(glob.glob('staging/QPlay-*.apk') + glob.glob('staging/QPlay-*.apk.sha256'))
+          for path in files:
+              name = os.path.basename(path)
+              if name in existing:
+                  print(f"asset exists, skip: {name}")
+                  continue
+              out = subprocess.check_output([
+                  'curl', '-sS', '-X', 'POST', f'{api}/releases/{rid}/attach_files',
+                  '-F', f'access_token={token}',
+                  '-F', f'file=@{path}',
+              ])
+              if b'"id"' in out:
+                  print(f"attached: {name}")
+              else:
+                  print(f"WARN attach {name}: {out[:300]!r}")
+          PY
+
       - name: Summary
         env:
           TAG: ${{ steps.meta.outputs.tag }}

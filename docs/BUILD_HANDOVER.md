@@ -70,6 +70,18 @@ ssh 13594@192.168.5.2 "cmd /c D:\qplay-build\server-build-debug.bat"    # 或 se
 
 前置：版本号、README、CHANGELOG 改好并已推送 master；用户已确认发版。
 
+### 3.0 一键发版（推荐）
+
+`tools/release.ps1` 已把 §3.2~§3.4 全部自动化：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\release.ps1        # 只预检并提示
+powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Yes   # 取得用户确认后真正发版
+```
+
+流程：预检（version / CHANGELOG 顶部条目 / README / 工作区干净 / master / tag 不存在）→ push master + tag（origin 走代理失败自动回退直连）→ 等 tag 的 Actions「Release build (main)」→ 从 GitHub Release 下载 APK+sha256 并校验 → 建/复用 Gitee Release + 挂附件 → 复制 APK 到根目录并打印 sha256。
+（只想手动时照 §3.1~§3.4 做即可。）
+
 ### 3.1 改版本与 CHANGELOG
 
 - `source/app/build.gradle.kts`：`versionCode+1`、`versionName="X.Y.Z"`。
@@ -106,7 +118,10 @@ Invoke-RestMethod "https://api.github.com/repos/deku772/QPlay/actions/runs?per_p
 
   运行完成后确认 release：`GET https://api.github.com/repos/deku772/QPlay/releases/tags/vX.Y.Z`（应有两个 assets）。
 
-### 3.4 Gitee（无 Actions，手动补挂）
+### 3.4 Gitee（CI 自动镜像；失败时手动兜底）
+
+- **CI 自动镜像**：workflow 在 GitHub Release 建好/挂好附件后，用 Actions secret **`GITEE_TOKEN`** 自动在 Gitee 建同名 Release 并挂同一批 `QPlay-*.apk` + `.sha256`（未配该 secret 则只告警跳过；token 值 = 下面 gitee token；在 GitHub 仓库 Settings → Secrets and variables → Actions 新增 `GITEE_TOKEN`）。
+- **手动兜底**（CI 未配 secret 或自动步骤失败时照做）：
 
 token = `~/.git-credentials` 里的 gitee 项（格式 `https://deku772:<token>@gitee.com`）。
 
