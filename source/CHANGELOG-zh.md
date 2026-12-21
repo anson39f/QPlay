@@ -1,3 +1,9 @@
+# QPlay 0.9.2（iCAR03 fork）— 2026-12-21
+
+- **修 4.4(Dalvik) 启动即崩**：代码用 java.time/stream 但没开 core-library desugaring，API19 类不存在 → NoClassDefFoundError。开启 `isCoreLibraryDesugaringEnabled` + `desugar_jdk_libs:2.0.4`，java.time/stream/Optional 脱糖到 4.1+ 可用。
+- **崩溃收集器提前到 attachBaseContext**：覆盖整个 Application 初始化期，4.4「打开就闪退」也能弹可截图报告页；报告页附启动标记。
+- **4.4 无 adb 自诊断**：启动漏斗标记写 /sdcard/QPlayBoot（0-multidex/1-app/2-collector/3-settings/4-activity），文件管理器看最后一步即知死在哪层（临时诊断，后续移除）。
+
 # QPlay 0.9.1（iCAR03 fork）— 2026-12-21
 
 - **修复部分车机 CarLink init 失败（ccd 证书路径）**：`setCcdFilePath("ccd.data")` 是相对路径，SDK 用 `new File(相对进程CWD)` 判断，老车机（如 Freescale i.MX）CWD 不固定判「ccd file path is invalid」→ init adapter failed。改为启动时把 assets/ccd.data 提取到 filesDir 并传绝对路径，确定可读；兜底广播反射读证书同用绝对路径。

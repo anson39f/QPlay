@@ -183,8 +183,8 @@ android {
         applicationId = "com.qplay.app"
         minSdk = 16
         targetSdk = 36
-        versionCode = 140
-        versionName = "0.9.1"
+        versionCode = 141
+        versionName = "0.9.2"
         setProperty(
             "archivesBaseName",
             if (floatingWindow) "QPlay-${versionName}_floating"
@@ -328,6 +328,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_1_8
         // 2026-12-03: 源文件统一 UTF-8（CarLifeManager.kt 原为 GBK，混合编码会让中文注释/文案乱码）。
         encoding = "UTF-8"
+        // 0.9.2: 4.4(Dalvik/API19) 启动即崩根因之一：代码用 java.time/stream 但无 core-library
+        // desugaring，老系统类不存在 → NoClassDefFoundError。开启后 D8 把 java.time/stream 等
+        // 脱糖到兼容实现，4.1+ 全可用。
+        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
@@ -402,6 +406,9 @@ androidComponents {
 }
 
 dependencies {
+    // 0.9.2: core-library desugaring（java.time/stream/Optional 等到 API16+），修 4.4 启动崩溃。
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
+
     // ★ ICCOA CarLink 车机端 SDK（小米 CarWith）分两步引入：
     //   编译期用 stubs/icar-sdk-stubs.jar（纯签名存根，compileOnly 不进 APK）；
     //   运行期把 SDK dex 作为 classesN.dex 追加进 APK —— 见文件末尾 injectIccoaDex 任务。
