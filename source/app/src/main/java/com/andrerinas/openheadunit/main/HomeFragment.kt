@@ -162,6 +162,51 @@ class HomeFragment : Fragment() {
      * 3. 首页置顶一个「导出全量日志」按钮：停采集→落盘→恢复采集→分享，群友无 adb 也能一键发日志。
      * 日志默认落在 Android/data/com.qplay.app/files（文件管理器可达）。
      */
+    /**
+     * 自定义投屏 DPI：只允许纯数字输入，范围 120–640（SDK UCarConfig.setDpi 硬校验 120..640，
+     * 超界会抛 InvalidParameterException，所以这里先挡住）。保存后下次连接生效。
+     */
+    private fun showCustomDpiDialog(
+        btn: com.google.android.material.button.MaterialButton,
+        refreshDpiLabel: () -> Unit
+    ) {
+        val ctx = requireContext()
+        val current = app.settings.castDpi
+        val input = android.widget.EditText(ctx).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            filters = arrayOf(
+                android.text.InputFilter.LengthFilter(3),
+                android.text.InputFilter { src, _, _, _, _, _ ->
+                    val sb = StringBuilder()
+                    for (c in src) if (c.isDigit()) sb.append(c)
+                    sb.toString().toCharArray()
+                }
+            )
+            hint = "120–640"
+            setText(if (current in 120..640) current.toString() else "")
+            setSelection(text.length)
+        }
+        MaterialAlertDialogBuilder(ctx, R.style.DarkAlertDialog)
+            .setTitle("自定义 DPI（120–640）")
+            .setView(input)
+            .setPositiveButton("确定") { _, _ ->
+                val raw = input.text?.toString()?.trim() ?: ""
+                val v = raw.toIntOrNull()
+                if (v == null || v < 120 || v > 640) {
+                    Toast.makeText(ctx, "请输入 120–640 之间的整数", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                if (app.settings.castDpi != v) {
+                    app.settings.castDpi = v
+                    AppLog.i("Home: 投屏 DPI → $v（自定义，下次连接生效）")
+                    refreshDpiLabel()
+                }
+                Toast.makeText(ctx, "已保存，断开重连后生效", Toast.LENGTH_LONG).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     /** 首页底部提示：可在设置页选择车型（设备 profile）。仅追加一次（tag 去重）。 */
     private fun addProfileHint(view: View) {
         val root = view.findViewById<LinearLayout>(R.id.home_root) ?: return
@@ -1816,25 +1861,35 @@ class HomeFragment : Fragment() {
             }
             refreshDpiLabel()
             btn.setOnClickListener {
-                val options = arrayOf("自动", "120", "140", "160", "180", "200", "240")
+                val presets = arrayOf("自动", "120", "140", "160", "180", "200", "240")
+                val customLabel = "自定义…"
+                val options = presets + customLabel
                 val current = app.settings.castDpi
-                val idx = if (current == 0) 0 else options.indexOf(current.toString()).coerceAtLeast(1)
+                val idx = when {
+                    current == 0 -> 0
+                    else -> presets.indexOf(current.toString()).takeIf { it >= 0 } ?: (options.size - 1)
+                }
                 MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
                     .setTitle(R.string.cast_dpi_quick)
                     .setSingleChoiceItems(options, idx) { dialog, which ->
-                        val v = if (which == 0) 0 else options[which].toInt()
-                        if (app.settings.castDpi == v) return@setSingleChoiceItems
-                        app.settings.castDpi = v
-                        AppLog.i("Home: 投屏 DPI → ${if (v == 0) "自动" else v.toString()}（下次连接生效）")
-                        refreshDpiLabel()
-                        // DPI 在 SDK init 时灌进 UCarConfig：改动会触发重连时的完整重 init，
-                        // 提示用户重连即可生效（不用重启应用）。
-                        Toast.makeText(
-                            requireContext(),
-                            "已保存，断开重连后生效",
-                            Toast.LENGTH_LONG
-                        ).show()
                         dialog.dismiss()
+                        if (which == options.size - 1) {
+                            showCustomDpiDialog(btn) { refreshDpiLabel() }
+                        } else {
+                            val v = if (which == 0) 0 else options[which].toInt()
+                            if (app.settings.castDpi != v) {
+                                app.settings.castDpi = v
+                                AppLog.i("Home: 投屏 DPI → ${if (v == 0) "自动" else v.toString()}（下次连接生效）")
+                                refreshDpiLabel()
+                                // DPI 在 SDK init 时灌进 UCarConfig：改动会触发重连时的完整重 init，
+                                // 提示用户重连即可生效（不用重启应用）。
+                                Toast.makeText(
+                                    requireContext(),
+                                    "已保存，断开重连后生效",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
                     }
                     .show()
             }
