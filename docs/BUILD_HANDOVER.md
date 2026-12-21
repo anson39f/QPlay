@@ -120,7 +120,7 @@ Invoke-RestMethod "https://api.github.com/repos/deku772/QPlay/actions/runs?per_p
 
 ### 3.4 Gitee（CI 自动镜像；失败时手动兜底）
 
-- **CI 自动镜像**：workflow 在 GitHub Release 建好/挂好附件后，用 Actions secret **`GITEE_TOKEN`** 自动在 Gitee 建同名 Release 并挂同一批 `QPlay-*.apk` + `.sha256`（未配该 secret 则只告警跳过；token 值 = 下面 gitee token；在 GitHub 仓库 Settings → Secrets and variables → Actions 新增 `GITEE_TOKEN`）。
+- **CI 自动镜像**：workflow 在 GitHub Release 建好/挂好附件后，用 Actions secret **`GITEE_TOKEN`** 自动在 Gitee 建同名 Release 并挂同一批 `QPlay-*.apk` + `.sha256`（未配该 secret 则只告警跳过；token 值 = 下面 gitee token；在 GitHub 仓库 Settings → Secrets and variables → Actions 新增 `GITEE_TOKEN`）。**本仓库已配置该 secret（2026-12-22，`workflow_dispatch` 实测「Mirror release to Gitee」步骤 success）。**
 - **手动兜底**（CI 未配 secret 或自动步骤失败时照做）：
 
 token = `~/.git-credentials` 里的 gitee 项（格式 `https://deku772:<token>@gitee.com`）。
