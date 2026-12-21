@@ -2262,7 +2262,7 @@ public class IccoaManager {
         log("=== 启动（ICCOA CarWith · 低端车机加固版）===");
         log("环境：Android " + android.os.Build.VERSION.RELEASE
                 + " (API " + android.os.Build.VERSION.SDK_INT + ")"
-                + " ABI=" + java.util.Arrays.toString(android.os.Build.SUPPORTED_ABIS)
+                + " ABI=" + AbiCompat.abiString()
                 + " 机型=" + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
         logNativeLibCheck();
         // ★ SDK 日志打捞：SDK 的全部内部日志走 EasyLog（tag=easylog_*），而诊断报表只采

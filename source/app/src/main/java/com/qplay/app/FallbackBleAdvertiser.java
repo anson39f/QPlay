@@ -176,7 +176,7 @@ final class FallbackBleAdvertiser {
         if (detail) {
             lastDetailLogAtMs = SystemClock.uptimeMillis();
             staticInfoLogged = true;
-            log("车机信息：ABI=" + Arrays.toString(Build.SUPPORTED_ABIS)
+            log("车机信息：ABI=" + AbiCompat.abiString()
                     + " / Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
             // isLeExtendedAdvertisingSupported() joined BluetoothAdapter in API 26 (Android 8.0).
             // Old head units (API 23/24, e.g. alps MT8665_65_P) have no such method -> calling it
