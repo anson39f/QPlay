@@ -1722,12 +1722,10 @@ class HomeFragment : Fragment() {
                 if (app.settings.usbLinkPreferred == wantUsb) return@addOnButtonCheckedListener
                 app.settings.usbLinkPreferred = wantUsb
                 AppLog.i("Home: 连接方式 Tab → ${if (wantUsb) "USB 有线" else "无线"}（严格互斥：断开当前连接并切换通道）")
-                // 建网 Tab 只在无线档有意义，切 USB 时收起。
-                view?.findViewById<View>(R.id.carlink_wifi_tabs)?.visibility =
-                    if (wantUsb) View.GONE else View.VISIBLE
-                // 热点配置区跟随建网 Tab：有线档不显示。
-                view?.findViewById<View>(R.id.carlink_hotspot_config)?.visibility =
-                    if (wantUsb) View.GONE else View.VISIBLE
+                // 建网 Tab / 热点配置区的可见性统一交给 applyModeVisibility（与建网 Tab 同一口径）。
+                // 之前这里切回无线时无条件把热点配置区设为 VISIBLE，导致 WLAN 直连下也会弹出
+                // 热点名称/密码框；现在只有当前建网方式是「车机热点(ap)」才显示。
+                applyModeVisibility(currentMode)
                 app.icocaBridge.switchLinkChannel(wantUsb)
                 updateGuideCard()
                 // CarLife 之前完全没接这个 Tab：切了链路 CarLife 会话照旧跑在旧链路上，
@@ -2032,15 +2030,15 @@ class HomeFragment : Fragment() {
             val hotspotOn = hotspotState == com.qplay.app.HotspotState.ENABLED
             when {
                 carHotspotMode && hotspotOn -> {
-                    notice.setText(R.string.hotspot_ap_on_notice)
+                    notice.text = getString(R.string.hotspot_ap_on_notice) + "\n" + getString(R.string.hotspot_ap_guide)
                     notice.setTextColor(ContextCompat.getColor(requireContext(), R.color.da_ok))
                 }
                 carHotspotMode && hotspotState == com.qplay.app.HotspotState.UNKNOWN -> {
-                    notice.setText(R.string.hotspot_ap_unknown_notice)
+                    notice.text = getString(R.string.hotspot_ap_unknown_notice) + "\n" + getString(R.string.hotspot_ap_guide)
                     notice.setTextColor(ContextCompat.getColor(requireContext(), R.color.da_muted))
                 }
                 carHotspotMode -> {
-                    notice.setText(R.string.hotspot_ap_off_notice)
+                    notice.text = getString(R.string.hotspot_ap_off_notice) + "\n" + getString(R.string.hotspot_ap_guide)
                     notice.setTextColor(ContextCompat.getColor(requireContext(), R.color.da_warn))
                 }
                 !app.settings.usbLinkPreferred && hotspotOn -> {
