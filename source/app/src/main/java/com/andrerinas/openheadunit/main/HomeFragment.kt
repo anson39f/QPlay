@@ -179,7 +179,7 @@ class HomeFragment : Fragment() {
                 android.text.InputFilter { src, _, _, _, _, _ ->
                     val sb = StringBuilder()
                     for (c in src) if (c.isDigit()) sb.append(c)
-                    sb.toString().toCharArray()
+                    sb.toString()
                 }
             )
             hint = "120–640"
