@@ -3261,7 +3261,8 @@ public class IccoaManager {
     private boolean usbLinkPreferred() {
         try {
             return appCtx.getSharedPreferences("settings", Context.MODE_PRIVATE)
-                    .getBoolean("usb-link-preferred", false);
+                    .getBoolean("usb-link-preferred",
+                            com.qplay.app.DeviceProfiles.resolve(appCtx).getCarlinkWiredDefault());
         } catch (Throwable t) {
             return false;
         }
