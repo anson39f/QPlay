@@ -109,6 +109,7 @@ class AoaStartupGuard(
      * 带验证的重试恢复：补调后确认 mAOAConnectThread 活着，否则间隔重试（线程启动即退的机型）。
      * 最多 attempts 次，间隔 delayMs。返回 true = 最终确认 poller 存活。
      */
+    @JvmOverloads
     fun restoreAoaWithVerify(attempts: Int = 3, delayMs: Long = 800L): Boolean {
         for (i in 1..attempts) {
             if (!restoreAoa()) return false
