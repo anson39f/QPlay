@@ -1,0 +1,100 @@
+# LegacyDexRewriter 规则（写法见 LegacyDexRewriter.java 文件头）。
+# 目标都在 tools/legacy_dex/compat-src 里；加规则前先在安卓 4.1 模拟器上确认确实会走到。
+
+# ---------- java.* ----------
+F java/nio/charset/StandardCharsets UTF_8 -> com/qplay/legacy/QLegacy UTF_8
+F java/nio/charset/StandardCharsets US_ASCII -> com/qplay/legacy/QLegacy US_ASCII
+F java/nio/charset/StandardCharsets ISO_8859_1 -> com/qplay/legacy/QLegacy ISO_8859_1
+F java/nio/charset/StandardCharsets UTF_16 -> com/qplay/legacy/QLegacy UTF_16
+F java/nio/charset/StandardCharsets UTF_16BE -> com/qplay/legacy/QLegacy UTF_16BE
+F java/nio/charset/StandardCharsets UTF_16LE -> com/qplay/legacy/QLegacy UTF_16LE
+M java/util/Objects equals (Ljava/lang/Object;Ljava/lang/Object;)Z -> com/qplay/legacy/QLegacy objectsEquals
+M java/util/Objects toString (Ljava/lang/Object;)Ljava/lang/String; -> com/qplay/legacy/QLegacy objectsToString
+M java/util/Objects toString (Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String; -> com/qplay/legacy/QLegacy objectsToString
+M java/util/Objects hashCode (Ljava/lang/Object;)I -> com/qplay/legacy/QLegacy objectsHashCode
+M java/util/Objects hash ([Ljava/lang/Object;)I -> com/qplay/legacy/QLegacy objectsHash
+M java/util/Objects requireNonNull (Ljava/lang/Object;)Ljava/lang/Object; -> com/qplay/legacy/QLegacy requireNonNull
+M java/util/Objects requireNonNull (Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object; -> com/qplay/legacy/QLegacy requireNonNull
+M java/lang/Throwable addSuppressed (Ljava/lang/Throwable;)V -> com/qplay/legacy/QLegacy addSuppressed
+M java/lang/Integer hashCode (I)I -> com/qplay/legacy/QLegacy integerHashCode
+
+# ---------- android.app / android.view / android.webkit ----------
+M android/app/Activity isDestroyed ()Z -> com/qplay/legacy/QLegacy isDestroyed
+M android/view/Display getRealMetrics (Landroid/util/DisplayMetrics;)V -> com/qplay/legacy/QLegacy getRealMetrics
+M android/view/ViewGroup$MarginLayoutParams setMarginStart (I)V -> com/qplay/legacy/QLegacy setMarginStart
+M android/view/ViewGroup$MarginLayoutParams setMarginEnd (I)V -> com/qplay/legacy/QLegacy setMarginEnd
+M android/animation/Animator pause ()V -> com/qplay/legacy/QLegacy animatorPause
+M android/animation/Animator resume ()V -> com/qplay/legacy/QLegacy animatorResume
+M android/webkit/WebView evaluateJavascript (Ljava/lang/String;Landroid/webkit/ValueCallback;)V -> com/qplay/legacy/QLegacy evaluateJavascript
+
+# ---------- android.os / android.provider ----------
+M android/os/HandlerThread quitSafely ()Z -> com/qplay/legacy/QLegacy quitSafely
+M android/os/Looper quitSafely ()V -> com/qplay/legacy/QLegacy quitSafely
+M android/os/Handler hasCallbacks (Ljava/lang/Runnable;)Z -> com/qplay/legacy/QLegacy hasCallbacks
+M android/os/StatFs getAvailableBytes ()J -> com/qplay/legacy/QLegacy getAvailableBytes
+M android/os/StatFs getTotalBytes ()J -> com/qplay/legacy/QLegacy getTotalBytes
+M android/provider/Settings$Global getInt (Landroid/content/ContentResolver;Ljava/lang/String;I)I -> com/qplay/legacy/QLegacy globalGetInt
+M android/provider/Settings$Global getInt (Landroid/content/ContentResolver;Ljava/lang/String;)I -> com/qplay/legacy/QLegacy globalGetInt
+M android/provider/Settings$Global getString (Landroid/content/ContentResolver;Ljava/lang/String;)Ljava/lang/String; -> com/qplay/legacy/QLegacy globalGetString
+
+# ---------- polyfill-src 里垫了同名实现的系统类（只用于从报告里消掉） ----------
+P android/bluetooth/BluetoothManager
+P android/bluetooth/BluetoothGattCallback
+P android/bluetooth/BluetoothGattServerCallback
+P android/bluetooth/le/ScanCallback
+P android/bluetooth/le/AdvertiseCallback
+P android/bluetooth/le/AdvertisingSetCallback
+P android/media/MediaCodec$Callback
+P android/media/MediaCodec$CodecException
+P javax/crypto/spec/GCMParameterSpec
+P android/security/keystore/KeyGenParameterSpec
+P android/security/keystore/KeyGenParameterSpec$Builder
+P android/util/Range
+P android/media/AudioAttributes
+P android/media/AudioAttributes$Builder
+P android/media/AudioFormat$Builder
+P android/media/AudioTrack$Builder
+P android/media/AudioRecord$Builder
+
+# ---------- java.util / java.util.concurrent（SDK） ----------
+T java/util/concurrent/CompletableFuture -> com/qplay/legacy/QFuture
+M java/lang/ThreadLocal withInitial (Ljava/util/function/Supplier;)Ljava/lang/ThreadLocal; -> com/qplay/legacy/QLegacy threadLocalWithInitial
+M java/util/Map computeIfAbsent (Ljava/lang/Object;Ljava/util/function/Function;)Ljava/lang/Object; -> com/qplay/legacy/QLegacy mapComputeIfAbsent
+M java/util/Map putIfAbsent (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; -> com/qplay/legacy/QLegacy mapPutIfAbsent
+M java/lang/Iterable forEach (Ljava/util/function/Consumer;)V -> com/qplay/legacy/QLegacy iterableForEach
+F android/system/OsConstants EINVAL -> com/qplay/legacy/QLegacy EINVAL
+
+# ---------- USB（SDK 的 AOA 握手） ----------
+M android/hardware/usb/UsbDevice getManufacturerName ()Ljava/lang/String; -> com/qplay/legacy/QLegacy usbManufacturerName
+M android/hardware/usb/UsbDevice getProductName ()Ljava/lang/String; -> com/qplay/legacy/QLegacy usbProductName
+M android/hardware/usb/UsbDevice getSerialNumber ()Ljava/lang/String; -> com/qplay/legacy/QLegacy usbSerialNumber
+M android/hardware/usb/UsbDevice getConfigurationCount ()I -> com/qplay/legacy/QLegacy usbConfigurationCount
+
+# ---------- 认证密钥（SDK 的 KeyNegotiator）：AndroidKeyStore 的 EC 密钥要 API 23，4.1 也没有 EC 的 AlgorithmParameters ----------
+X com/share/connect/security/ java/security/KeyStore getInstance (Ljava/lang/String;)Ljava/security/KeyStore; -> com/qplay/legacy/QLegacyKeys keyStoreGetInstance
+X com/share/connect/security/ java/security/KeyPairGenerator getInstance (Ljava/lang/String;Ljava/lang/String;)Ljava/security/KeyPairGenerator; -> com/qplay/legacy/QLegacyKeys keyPairGeneratorGetInstance
+X com/share/connect/security/ java/security/AlgorithmParameters getInstance (Ljava/lang/String;)Ljava/security/AlgorithmParameters; -> com/qplay/legacy/QLegacyKeys algorithmParametersGetInstance
+
+# ---------- 音频 ----------
+M android/media/AudioTrack setVolume (F)I -> com/qplay/legacy/QLegacy audioTrackSetVolume
+M android/media/AudioTrack write ([BIII)I -> com/qplay/legacy/QLegacy audioTrackWrite
+M android/media/AudioTrack getPlaybackParams ()Landroid/media/PlaybackParams; -> com/qplay/legacy/QLegacy audioTrackGetPlaybackParams
+M android/media/AudioTrack setPlaybackParams (Landroid/media/PlaybackParams;)V -> com/qplay/legacy/QLegacy audioTrackSetPlaybackParams
+M android/media/PlaybackParams setSpeed (F)Landroid/media/PlaybackParams; -> com/qplay/legacy/QLegacy playbackParamsSetSpeed
+M android/media/AudioManager generateAudioSessionId ()I -> com/qplay/legacy/QLegacy generateAudioSessionId
+
+# ---------- MediaCodec（SDK 的音视频解码） ----------
+M android/media/MediaCodec setCallback (Landroid/media/MediaCodec$Callback;)V -> com/qplay/legacy/QLegacyCodec setCallback
+M android/media/MediaCodec setCallback (Landroid/media/MediaCodec$Callback;Landroid/os/Handler;)V -> com/qplay/legacy/QLegacyCodec setCallback
+M android/media/MediaCodec getInputBuffer (I)Ljava/nio/ByteBuffer; -> com/qplay/legacy/QLegacyCodec getInputBuffer
+M android/media/MediaCodec getOutputBuffer (I)Ljava/nio/ByteBuffer; -> com/qplay/legacy/QLegacyCodec getOutputBuffer
+M android/media/MediaCodec releaseOutputBuffer (IJ)V -> com/qplay/legacy/QLegacyCodec releaseOutputBuffer
+M android/media/MediaCodec setParameters (Landroid/os/Bundle;)V -> com/qplay/legacy/QLegacyCodec setParameters
+M android/media/MediaCodec setOutputSurface (Landroid/view/Surface;)V -> com/qplay/legacy/QLegacyCodec setOutputSurface
+X com/ucar/vehiclesdk/player/ android/media/MediaCodec configure (Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V -> com/qplay/legacy/QLegacyCodec configure
+X com/ucar/vehiclesdk/player/ android/media/MediaCodec start ()V -> com/qplay/legacy/QLegacyCodec start
+X com/ucar/vehiclesdk/player/ android/media/MediaCodec stop ()V -> com/qplay/legacy/QLegacyCodec stop
+X com/ucar/vehiclesdk/player/ android/media/MediaCodec release ()V -> com/qplay/legacy/QLegacyCodec release
+X com/ucar/vehiclesdk/player/ android/media/MediaCodec dequeueOutputBuffer (Landroid/media/MediaCodec$BufferInfo;J)I -> com/qplay/legacy/QLegacyCodec dequeueOutputBuffer
+P android/util/ArrayMap
+P android/util/Size

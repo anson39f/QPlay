@@ -1,0 +1,6 @@
+# 只为让嵌套类能编译而存在的假外层类，不进 dex（一行一个 .class 相对路径）
+android/media/MediaCodec.class
+android/media/MediaCodec$BufferInfo.class
+android/media/AudioFormat.class
+android/media/AudioTrack.class
+android/media/AudioRecord.class
