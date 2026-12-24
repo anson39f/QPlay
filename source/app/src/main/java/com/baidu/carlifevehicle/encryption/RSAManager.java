@@ -32,16 +32,44 @@ import android.util.Base64;
  */
 
 public class RSAManager {
+    // 这四个字段由 mKeyThread 写入；读之前一律先 awaitKeys()（Thread.join 保证可见性）。
     PublicKey mPublicKey;
     PrivateKey mPrivateKey;
     private String mPrivateKeyString = null;
     private String mPublicKeyString = null;
 
+    /**
+     * 2048 位 RSA 密钥对放到后台线程生成：EncryptSetupManager 是在主线程（首页切到 CarLife 档时）
+     * 构造的，老车机上生成一次要好几秒，放在主线程会让界面卡住甚至「应用无响应」。
+     * 密钥要到手机发来公钥请求时才用得上，读取方在 awaitKeys() 里等它生成完。
+     */
+    private final Thread mKeyThread;
+
     public RSAManager() {
-        keyPairGenerate();
+        mKeyThread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                keyPairGenerate();
+            }
+        }, "CarLife-RsaKeyGen");
+        mKeyThread.setDaemon(true);
+        mKeyThread.start();
+    }
+
+    /** 等密钥生成完。正常情况下握手开始时早就生成好了，这里立即返回。 */
+    private void awaitKeys() {
+        if (Thread.currentThread() == mKeyThread) {
+            return;
+        }
+        try {
+            mKeyThread.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     public String getPublicKeyString() {
+        awaitKeys();
         return mPublicKeyString;
     }
 
@@ -62,10 +90,12 @@ public class RSAManager {
     }
 
     public String getPrivateKeyString() {
+        awaitKeys();
         return mPrivateKeyString;
     }
 
     public PrivateKey getPrivateKey() {
+        awaitKeys();
         return mPrivateKey;
     }
 
