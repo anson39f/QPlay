@@ -324,4 +324,24 @@ public final class QLegacy {
         String v = Settings.Secure.getString(cr, name);
         return v != null ? v : Settings.System.getString(cr, name);
     }
+
+    // ---------- android.content ----------
+
+    /**
+     * Context.getNoBackupFilesDir（API 21）。老系统没有云备份，也就没有「不备份目录」这个概念，
+     * 用应用私有数据目录下的同名目录（与新系统的实际路径一致）。
+     */
+    public static File getNoBackupFilesDir(android.content.Context c) {
+        if (SDK >= 21) return c.getNoBackupFilesDir();
+        File dir = new File(c.getFilesDir().getParentFile(), "no_backup");
+        if (!dir.isDirectory()) dir.mkdirs();
+        return dir;
+    }
+
+    /** Display.getRealSize（API 17）：老系统退回 getSize（不含系统栏占用的那部分，4.1 上拿不到更准的）。 */
+    @SuppressWarnings("deprecation")
+    public static void getRealSize(android.view.Display d, android.graphics.Point out) {
+        if (SDK >= 17) d.getRealSize(out);
+        else d.getSize(out);
+    }
 }

@@ -94,6 +94,8 @@ class CarLifeProjectionActivity : AppCompatActivity() {
 
     private fun createMediaSession() {
         if (mediaSession != null) return
+        // MediaSession 是 API 21 才有的类；更老的车机上没有这条方控通道，直接跳过（否则 onResume 即崩）。
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.LOLLIPOP) return
         val session = MediaSession(applicationContext, "CarLifeSteeringWheel")
         session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)
         session.setCallback(object : MediaSession.Callback() {

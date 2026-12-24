@@ -467,6 +467,8 @@ class WirelessController(
         resumeWiredAfter: Boolean = false,
         dial: ReconnectTarget? = null,
     ) {
+        // 同有线：协议库依赖 API 17 才有的 DisplayManager，更老的系统上不开始，给明确提示。
+        if (android.os.Build.VERSION.SDK_INT < 17) return block(WirelessNotice.StartFailed("HiCar 需要 Android 4.2 及以上，本机系统版本过低"))
         if (attempt != null) return
         userStopped = false
         // 熄火不一定结束进程：之前暂停的车机 WiFi 扫描没恢复成的，每次开始无线连接时补一次。

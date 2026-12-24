@@ -48,7 +48,13 @@ internal object DeviceInfo {
 
     /** 默认屏幕（车机主屏）的实际像素、DPI 和按刷新率算出的帧率。 */
     fun screen(context: Context): ScreenSpec {
-        val display = (context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager)?.getDisplay(Display.DEFAULT_DISPLAY)
+        val display = if (android.os.Build.VERSION.SDK_INT >= 17) {
+            (context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager)?.getDisplay(Display.DEFAULT_DISPLAY)
+        } else {
+            // DisplayManager 是 API 17 才有的类；Android 4.1 上从 WindowManager 取默认屏
+            @Suppress("DEPRECATION")
+            (context.getSystemService(Context.WINDOW_SERVICE) as? android.view.WindowManager)?.defaultDisplay
+        }
         val metrics = DisplayMetrics()
         val size = Point()
         if (display != null) {

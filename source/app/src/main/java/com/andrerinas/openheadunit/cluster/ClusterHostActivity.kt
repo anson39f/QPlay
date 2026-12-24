@@ -58,7 +58,7 @@ class ClusterHostActivity : Activity() {
         mirror = view
         ClusterProjectionController.onHostActivityCreated(this)
         ClusterProjectionController.onSinkAvailable(view)
-        AppLog.i("Cluster: host activity up on display ${display?.displayId}")
+        AppLog.i("Cluster: host activity up on display ${windowManager.defaultDisplay.displayId}")
     }
 
     override fun onDestroy() {

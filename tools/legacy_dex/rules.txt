@@ -98,3 +98,9 @@ X com/ucar/vehiclesdk/player/ android/media/MediaCodec release ()V -> com/qplay/
 X com/ucar/vehiclesdk/player/ android/media/MediaCodec dequeueOutputBuffer (Landroid/media/MediaCodec$BufferInfo;J)I -> com/qplay/legacy/QLegacyCodec dequeueOutputBuffer
 P android/util/ArrayMap
 P android/util/Size
+
+# ---------- 其它投屏模式（CarPlay / HiCar）启动时用到 ----------
+M android/content/Context getNoBackupFilesDir ()Ljava/io/File; -> com/qplay/legacy/QLegacy getNoBackupFilesDir
+# 仪表投屏控制器在类初始化时就建了一个 DisplayListener（API 17）；Android Auto 会话结束时会碰到这个类
+P android/hardware/display/DisplayManager$DisplayListener
+M android/view/Display getRealSize (Landroid/graphics/Point;)V -> com/qplay/legacy/QLegacy getRealSize

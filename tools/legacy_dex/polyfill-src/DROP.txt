@@ -4,3 +4,4 @@ android/media/MediaCodec$BufferInfo.class
 android/media/AudioFormat.class
 android/media/AudioTrack.class
 android/media/AudioRecord.class
+android/hardware/display/DisplayManager.class

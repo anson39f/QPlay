@@ -317,6 +317,8 @@ class ConnectionController(context: Context) {
 
     private fun beginAttempt() {
         if (attempt != null) return
+        // 协议库在启动时就要用 DisplayManager（API 17 才有）；更老的系统上会在连接线程里直接崩，改成明确提示。
+        if (android.os.Build.VERSION.SDK_INT < 17) return block(Notice.StartFailed("HiCar 需要 Android 4.2 及以上，本机系统版本过低"))
         val identity = when (val loaded = IdentityLoader.load(app)) {
             is IdentityLoader.Result.Loaded -> loaded.assets
             IdentityLoader.Result.Missing -> return block(Notice.IdentityMissing)
