@@ -8,21 +8,21 @@
         <!-- CarLink 区块：连接方式 / 分辨率 / 帧率 -->
         <LinearLayout android:id="@+id/section_carlink" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
             <LinearLayout android:id="@+id/mode_carlink_transport" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card" android:foreground="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-                <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_network_wifi_white" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
+                <ImageView android:layout_width="32dp" android:layout_height="32dp" app:srcCompat="@drawable/ic_network_wifi_white" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
                 <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/link_mode_label" android:textSize="20sp" android:textColor="@color/da_text"/>
                     <TextView android:id="@+id/mode_carlink_transport_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="15sp" android:textColor="@color/da_muted"/>
                 </LinearLayout>
             </LinearLayout>
             <LinearLayout android:id="@+id/mode_carlink_resolution" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card" android:foreground="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-                <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_display" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
+                <ImageView android:layout_width="32dp" android:layout_height="32dp" app:srcCompat="@drawable/ic_da_display" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
                 <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/cast_res_label" android:textSize="20sp" android:textColor="@color/da_text"/>
                     <TextView android:id="@+id/mode_carlink_resolution_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="15sp" android:textColor="@color/da_muted"/>
                 </LinearLayout>
             </LinearLayout>
             <LinearLayout android:id="@+id/mode_carlink_fps" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card" android:foreground="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-                <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_automation" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
+                <ImageView android:layout_width="32dp" android:layout_height="32dp" app:srcCompat="@drawable/ic_da_automation" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
                 <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/cast_fps_quick" android:textSize="20sp" android:textColor="@color/da_text"/>
                     <TextView android:id="@+id/mode_carlink_fps_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="15sp" android:textColor="@color/da_muted"/>
@@ -30,7 +30,7 @@
             </LinearLayout>
             <!-- 2026-12-17：有线档微信提示音暂停音乐 → 自动补发 PLAY 恢复（仅有线生效） -->
             <LinearLayout android:id="@+id/mode_carlink_auto_resume" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card" android:foreground="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-                <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_da_automation" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
+                <ImageView android:layout_width="32dp" android:layout_height="32dp" app:srcCompat="@drawable/ic_da_automation" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
                 <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/auto_resume_label" android:textSize="20sp" android:textColor="@color/da_text"/>
                     <TextView android:id="@+id/mode_carlink_auto_resume_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="15sp" android:textColor="@color/da_muted"/>
@@ -41,7 +41,7 @@
         <!-- CarPlay 区块：iPhone 配对步骤说明（静态） -->
         <LinearLayout android:id="@+id/section_carplay" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="92dp" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp" android:background="@drawable/da_card">
-                <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_phone" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
+                <ImageView android:layout_width="32dp" android:layout_height="32dp" app:srcCompat="@drawable/ic_phone" app:tint="@color/da_accent" android:importantForAccessibility="no"/>
                 <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:orientation="vertical">
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/carplay_steps_title" android:textSize="20sp" android:textColor="@color/da_text"/>
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/mode_hint_carplay" android:textSize="15sp" android:textColor="@color/da_muted"/>

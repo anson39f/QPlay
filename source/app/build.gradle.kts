@@ -1710,3 +1710,7 @@ afterEvaluate {
         )
     }.configureEach { finalizedBy(injectIccoaDex) }
 }
+
+// 老安卓（4.1+）兼容包：在 injectIccoaDex 之后对 github 渠道的成品再做一遍 dex 改写，
+// 产物在 build/outputs/legacy41/。任务定义见 legacy41.gradle.kts，工具源码在 tools/legacy_dex。
+apply(from = "legacy41.gradle.kts")

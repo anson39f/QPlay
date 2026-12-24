@@ -2,14 +2,16 @@
 """把一个已出包的 QPlay APK 加工成「老安卓（4.1+）兼容测试包」。
 
 流程：
-  1. 从 SDK 的 api-versions.xml 导出 API 数据库（每个类/方法/字段从哪个版本开始有）；
+  1. 取 SDK 的 api-versions.xml 作 API 数据库（每个类/方法/字段从哪个版本开始有）；
   2. javac + d8 把 compat-src 编成兼容 dex；
   3. LegacyDexRewriter 按 rules.txt 改写 APK 里的 classes*.dex，并把兼容 dex 并进主 dex
      （主 dex 在 MultiDex 安装前就要用，兼容类必须在里面）；
   4. 可选：替换 lib/armeabi-v7a 下的原生库（tools/atfork_shim 的产物）；
   5. zipalign + 用 source/key.properties 的发布密钥重签。
 
-这是出测试包的独立工具，不改 Gradle 流程。依赖：JDK 11+、Android SDK（platforms;android-34、
+这是对现成 APK 做加工的独立工具；正常出包走 Gradle（source/app/legacy41.gradle.kts，
+assembleGithubRelease 会顺带产出 build/outputs/legacy41/ 下的兼容包），两边用的是同一份
+改写器、规则和兼容源码。依赖：JDK 11+、Android SDK（platforms;android-34、
 build-tools;34.0.0）、Gradle 缓存里的 dexlib2 2.3.1 + guava（或用 --classpath 指定）。
 
 用法：
@@ -22,7 +24,6 @@ import os
 import shutil
 import subprocess
 import sys
-import xml.etree.ElementTree as ET
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,18 +38,6 @@ def run(cmd, **kw):
         sys.stdout.write(r.stdout)
         raise SystemExit("命令失败（退出码 %d）：%s" % (r.returncode, " ".join(cmd[:4]) + " ..."))
     return r.stdout
-
-
-def export_api(xml_path, out_path):
-    with open(out_path, "w", encoding="utf-8") as w:
-        for c in ET.parse(xml_path).getroot().iter("class"):
-            cs = c.get("since", "1")
-            sup = [e.get("name") for e in list(c.findall("extends")) + list(c.findall("implements"))]
-            w.write("C %s %s %s\n" % (c.get("name"), cs, " ".join(sup)))
-            for m in c.findall("method"):
-                w.write("M %s %s %s\n" % (c.get("name"), m.get("name"), m.get("since", cs)))
-            for f in c.findall("field"):
-                w.write("F %s %s %s\n" % (c.get("name"), f.get("name"), f.get("since", cs)))
 
 
 def find_jar(pattern):
@@ -67,7 +56,8 @@ def main():
     ap.add_argument("--work", default=os.path.join(HERE, "build"))
     ap.add_argument("--classpath", help="dexlib2 + guava 的 classpath；默认从 Gradle 缓存里找")
     ap.add_argument("--native-libs", help="用这个目录里的 .so 替换 lib/armeabi-v7a 下的同名文件")
-    ap.add_argument("--sdk-dex", default="classes4.dex", help="SDK 所在的 dex（类型改名只对它生效）")
+    ap.add_argument("--sdk-dex", default="@com/ucar/vehiclesdk/UCarAdapter",
+                    help="SDK 所在的 dex（类型改名只对它生效）；@类名 = 定义了这个类的那个 dex")
     ap.add_argument("--min-api", default="16")
     ap.add_argument("--install", help="装到这个 adb 设备上")
     a = ap.parse_args()
@@ -88,8 +78,7 @@ def main():
         cp = os.pathsep.join(jars)
 
     # 1. API 数据库
-    api_txt = os.path.join(work, "api.txt")
-    export_api(os.path.join(a.sdk, "platforms", a.platform, "data", "api-versions.xml"), api_txt)
+    api_txt = os.path.join(a.sdk, "platforms", a.platform, "data", "api-versions.xml")
 
     # 2. 兼容 dex = compat-src（改写目标，对着真 android.jar 编译）+ polyfill-src（顶替系统缺失类的同名垫片，单独编译）
     cls_dir = os.path.join(work, "compat-classes")

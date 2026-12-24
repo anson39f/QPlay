@@ -66,7 +66,7 @@ import org.jf.dexlib2.writer.pool.DexPool;
  * 没有规则覆盖的高版本引用不改写，全部写进报告，逐条人工判断。
  *
  * 用法：
- *   java LegacyDexRewriter --api api.txt --rules rules.txt --min-api 16 --report report.txt
+ *   java LegacyDexRewriter --api api-versions.xml（或导出的 api.txt） --rules rules.txt --min-api 16 --report report.txt
  *        [--merge compat.dex --merge-into classes.dex] [--rename-types classes4.dex]
  *        [--report-prefix com/ucar,com/share] --out outDir classes.dex classes2.dex ...
  */
@@ -109,7 +109,53 @@ public class LegacyDexRewriter {
         return t.startsWith("L") ? t.substring(1, t.length() - 1) : null;
     }
 
+    /** 直接读 SDK 的 platforms/android-NN/data/api-versions.xml。 */
+    static void loadApiXml(File f) throws Exception {
+        javax.xml.parsers.SAXParserFactory.newInstance().newSAXParser().parse(f, new org.xml.sax.helpers.DefaultHandler() {
+            String cls;
+            int clsSince;
+            List<String> supers;
+
+            @Override
+            public void startElement(String uri, String local, String q, org.xml.sax.Attributes a) {
+                String since = a.getValue("since");
+                switch (q) {
+                    case "class":
+                        cls = a.getValue("name");
+                        clsSince = since == null ? 1 : Integer.parseInt(since);
+                        supers = new ArrayList<>();
+                        apiClass.put(cls, clsSince);
+                        break;
+                    case "extends":
+                    case "implements":
+                        if (supers != null) supers.add(a.getValue("name"));
+                        break;
+                    case "method":
+                        apiMethod.put(cls + " " + a.getValue("name"), since == null ? clsSince : Integer.parseInt(since));
+                        break;
+                    case "field":
+                        apiField.put(cls + " " + a.getValue("name"), since == null ? clsSince : Integer.parseInt(since));
+                        break;
+                    default:
+                        break;
+                }
+            }
+
+            @Override
+            public void endElement(String uri, String local, String q) {
+                if (q.equals("class")) {
+                    apiSupers.put(cls, supers.toArray(new String[0]));
+                    supers = null;
+                }
+            }
+        });
+    }
+
     static void loadApi(File f) throws Exception {
+        if (f.getName().endsWith(".xml")) {
+            loadApiXml(f);
+            return;
+        }
         try (BufferedReader r = Files.newBufferedReader(f.toPath(), StandardCharsets.UTF_8)) {
             String line;
             while ((line = r.readLine()) != null) {
@@ -518,6 +564,23 @@ public class LegacyDexRewriter {
                 for (Method m : c.getMethods()) dc.methods.add(m.getName() + protoOf(m));
                 dexClasses.put(slash(c.getType()), dc);
             }
+        }
+        // --rename-types @某个类：指「定义了这个类的那个 dex」。SDK dex 在 APK 里叫 classesN.dex，N 随构建变化。
+        for (String r : new ArrayList<>(renameIn)) {
+            if (!r.startsWith("@")) continue;
+            renameIn.remove(r);
+            String want = "L" + r.substring(1) + ";";
+            boolean found = false;
+            for (Map.Entry<File, DexFile> e : loaded.entrySet()) {
+                for (ClassDef c : e.getValue().getClasses()) {
+                    if (c.getType().equals(want)) {
+                        renameIn.add(e.getKey().getName());
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            if (!found) throw new IllegalStateException("--rename-types " + r + "：没有哪个 dex 定义了这个类");
         }
         DexFile compat = merge == null ? null : DexFileFactory.loadDexFile(merge, opcodes);
         Set<String> compatMethods = new HashSet<>();
